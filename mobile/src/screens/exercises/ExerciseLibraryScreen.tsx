@@ -184,7 +184,11 @@ export function ExerciseLibraryScreen({ navigation }: TabScreenProps<'ExercisesT
       renderItem={renderItem}
       ListHeaderComponent={header}
       ListEmptyComponent={empty}
-      ItemSeparatorComponent={() => <View style={styles.separator} />}
+      ItemSeparatorComponent={Separator}
+      initialNumToRender={10}
+      maxToRenderPerBatch={10}
+      windowSize={9}
+      removeClippedSubviews
       onEndReached={() => list.hasNextPage && !list.isFetchingNextPage && list.fetchNextPage()}
       onEndReachedThreshold={0.4}
       ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator style={styles.footerSpinner} color={colors.primary} /> : undefined}
@@ -194,6 +198,10 @@ export function ExerciseLibraryScreen({ navigation }: TabScreenProps<'ExercisesT
       showsVerticalScrollIndicator={false}
     />
   );
+}
+
+function Separator() {
+  return <View style={styles.separator} />;
 }
 
 const styles = StyleSheet.create({

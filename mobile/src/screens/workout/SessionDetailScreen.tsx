@@ -3,6 +3,7 @@ import React, { useLayoutEffect } from 'react';
 import { ActionSheetIOS, Alert, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { CATEGORY_META } from '../../components/exercise/categoryMeta';
+import { CelebrationCard } from '../../components/workout/CelebrationCard';
 import { describeSet } from '../../components/workout/setFields';
 import { AppText, Badge, Card, ErrorState, LoadingState, Screen, SectionHeader, StatCard, useToast } from '../../components/ui';
 import { useUnit } from '../../hooks/useProfile';
@@ -68,7 +69,7 @@ export function SessionDetailScreen({ navigation, route }: RootScreenProps<'Sess
   }, [navigation, s, colors, repeat, saveTemplate, remove, toast]);
 
   if (isLoading) return <LoadingState />;
-  if (error || !s) {
+  if (!s) {
     return (
       <Screen underHeader>
         <ErrorState error={error} onRetry={refetch} />
@@ -80,6 +81,7 @@ export function SessionDetailScreen({ navigation, route }: RootScreenProps<'Sess
 
   return (
     <Screen underHeader onRefresh={refetch}>
+      {route.params.justFinished && <CelebrationCard records={s.records.filter((r) => r.previousValue != null).length} sets={s.totalSets} />}
       <Animated.View entering={FadeInDown.duration(350)} style={styles.titleBlock}>
         <AppText variant="title1">{s.name}</AppText>
         <AppText variant="subhead" color="textSecondary">
@@ -90,11 +92,11 @@ export function SessionDetailScreen({ navigation, route }: RootScreenProps<'Sess
       <Animated.View entering={FadeInDown.delay(60).duration(350)} style={styles.grid}>
         <View style={styles.gridRow}>
           <StatCard icon="timer-outline" label="Duration" value={formatDuration(s.durationSeconds)} />
-          <StatCard icon="weight" label="Volume" value={formatVolume(s.totalVolumeKg, unit).split(' ')[0]} unit={unit} tint="#5B5BF6" />
+          <StatCard icon="weight" label="Volume" value={formatVolume(s.totalVolumeKg, unit).split(' ')[0]} unit={unit} tint={colors.accent} />
         </View>
         <View style={styles.gridRow}>
-          <StatCard icon="layers-outline" label="Sets" value={String(s.totalSets)} tint="#12A150" />
-          <StatCard icon="repeat" label="Reps" value={String(s.totalReps)} tint="#E08A00" />
+          <StatCard icon="layers-outline" label="Sets" value={String(s.totalSets)} tint={colors.success} />
+          <StatCard icon="repeat" label="Reps" value={String(s.totalReps)} tint={colors.warning} />
         </View>
       </Animated.View>
 

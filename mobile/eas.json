@@ -2,18 +2,18 @@
   "cli": { "version": ">= 16.0.0", "appVersionSource": "remote" },
   "build": {
     "development": {
-      "developmentClient": false,
+      "environment": "development",
       "distribution": "internal",
       "ios": { "simulator": true },
       "env": { "EXPO_PUBLIC_API_URL": "http://localhost:4000/api/v1" }
     },
     "preview": {
-      "distribution": "internal",
-      "env": { "EXPO_PUBLIC_API_URL": "https://staging-api.example.com/api/v1" }
+      "environment": "preview",
+      "distribution": "internal"
     },
     "production": {
-      "autoIncrement": true,
-      "env": { "EXPO_PUBLIC_API_URL": "https://api.example.com/api/v1" }
+      "environment": "production",
+      "autoIncrement": true
     }
   },
   "submit": {

@@ -16,7 +16,7 @@ export function WorkoutEditorScreen(props: RootScreenProps<'WorkoutEditor'>) {
   const id = props.route.params?.id;
   const query = useWorkout(id);
   if (id && query.isLoading) return <LoadingState />;
-  if (id && (query.error || !query.data)) {
+  if (id && !query.data) {
     return (
       <Screen underHeader>
         <ErrorState error={query.error} onRetry={query.refetch} />

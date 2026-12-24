@@ -27,9 +27,9 @@ Working right now:
 - goals (Progress → Goals) – target body weight, weekly workouts, daily active minutes, and strength or rep targets per exercise. Progress is tracked live, with weekly/daily history, optional deadlines, and automatic completion. Weight / weekly / daily goals also update the matching profile settings
 - workout calendar – monthly view with workout and rest days, weekly frequency against your goal, and each day's workouts
 
-Still to do:
+- polish (Phase 4) – app icon and light / dark launch screen, no theme flash on launch, theme-aware colours everywhere, a celebration card after finishing a workout, animated panel switches, an offline banner, cached data kept on screen when a refresh fails, automatic refresh on reconnect and when the app comes back to the foreground, a crash fallback screen instead of a blank app, React Compiler, gzip on API responses, and an iOS privacy manifest
 
-- Phase 4: UI polish, performance, TestFlight build
+Not tried yet on a simulator or a real iPhone – see [Before TestFlight](#before-testflight).
 
 ## Running it locally
 
@@ -84,10 +84,11 @@ Password reset codes aren't emailed yet. In dev the code is printed in the API c
 
 ```bash
 cd backend && npm run typecheck && npm test
-cd mobile && npm run typecheck && npm run lint
+cd mobile && npm run typecheck && npm run lint && npm test
+npx expo-doctor        # in mobile/: checks dependency versions and config
 ```
 
-Backend tests run against an in-memory MongoDB, so they don't need a running database.
+Backend tests run against an in-memory MongoDB, so they don't need a running database. Mobile tests (Jest, `mobile/__tests__/`) cover the unit conversion, formatting, goal, record and chart-scale helpers.
 
 ## API
 
@@ -159,21 +160,62 @@ mobile/src
 
 ## iOS builds
 
-Bundle id is `com.pulsefit.app` in `mobile/app.json` – change it before uploading anything.
+Bundle id is `com.pulsefit.app` and the display name is PulseFit (`mobile/app.json`). Change the bundle id to one you own before uploading anything. `ios/` is generated from `app.json` – don't edit it by hand. Bump `version` in `app.json` for each App Store release; EAS increments the build number by itself.
 
-Local build (needs Xcode + CocoaPods):
+The icon is `mobile/assets/icon.png` (1024×1024, no transparency, drawn from `assets/icon-source.svg`). The launch screen uses `assets/splash-icon.png` on a light or dark background that follows the phone's appearance.
+
+### Simulator / local Xcode build
+
+Needs Xcode and CocoaPods.
 
 ```bash
 cd mobile
-npm run prebuild     # generates ios/
-npx expo run:ios
+npm run prebuild                 # generates ios/ from app.json
+npx expo run:ios                 # debug build on the simulator
+npm run ios:build                # release build, closest to what TestFlight users get
 ```
 
-TestFlight via EAS:
+To open it in Xcode instead: `xed ios`, pick your team under Signing & Capabilities, then Product → Run.
 
-```bash
-npx eas-cli@latest build -p ios --profile production
-npx eas-cli@latest submit -p ios --latest
-```
+### TestFlight via EAS
 
-Set the production API URL in `eas.json` first.
+Needs a paid Apple Developer account.
+
+1. Log in and link the project once:
+   ```bash
+   cd mobile
+   npx eas-cli@latest login
+   npx eas-cli@latest init
+   ```
+2. Deploy the API somewhere with HTTPS, then store its URL as an EAS environment variable. `eas.json` deliberately contains no URLs for preview or production:
+   ```bash
+   npx eas-cli@latest env:set --name EXPO_PUBLIC_API_URL --value https://<your-api>/api/v1 --environment production --visibility plaintext
+   ```
+   Do the same with `--environment preview` for internal builds.
+3. Build and upload:
+   ```bash
+   npx eas-cli@latest build -p ios --profile production
+   npx eas-cli@latest submit -p ios --latest
+   ```
+   The first build asks to create the signing certificate and provisioning profile. Let EAS manage them.
+4. In App Store Connect → TestFlight, add testers once Apple finishes processing the build.
+
+Build profiles in `eas.json`:
+
+| profile | for | API URL |
+| --- | --- | --- |
+| `development` | simulator build | `http://localhost:4000/api/v1` |
+| `preview` | ad-hoc install on registered iPhones | EAS `preview` environment |
+| `production` | TestFlight / App Store | EAS `production` environment |
+
+### Before TestFlight
+
+Checks to do on a simulator and a real iPhone. None of these have been done yet:
+
+- launch in light mode and in dark mode: the splash and first screen match, with no white flash
+- sign up, onboarding, log a workout with the live session, finish it, and see the celebration card
+- turn on airplane mode: the offline banner appears, screens keep their data, and saving shows "Cannot reach the server". Turn it off and data refreshes
+- leave the app for a minute, come back, and data refreshes
+- weight entry, goals, calendar, analytics and records with the demo account
+- small screen (iPhone SE) and large screen (Pro Max) layouts
+- Settings → Accessibility → Larger Text and Reduce Motion

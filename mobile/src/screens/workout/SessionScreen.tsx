@@ -24,7 +24,7 @@ export function SessionScreen(props: RootScreenProps<'Session'>) {
 
   if (!id) return <SessionEditor {...props} mode="log" session={null} />;
   if (query.isLoading) return <LoadingState />;
-  if (query.error || !query.data) {
+  if (!query.data) {
     return (
       <Screen underHeader>
         <ErrorState error={query.error} onRetry={query.refetch} />
@@ -213,7 +213,7 @@ function SessionEditor({ navigation, route, mode, session }: RootScreenProps<'Se
       leaving.current = true;
       const prs = res.newRecords.length;
       toast(prs ? `Workout saved · ${prs} new PR${prs === 1 ? '' : 's'} 🏆` : 'Workout saved 💪');
-      navigation.replace('SessionDetail', { id: session.id });
+      navigation.replace('SessionDetail', { id: session.id, justFinished: true });
     } catch (err) {
       dirty.current = true;
       toast(errorMessage(err), 'error');

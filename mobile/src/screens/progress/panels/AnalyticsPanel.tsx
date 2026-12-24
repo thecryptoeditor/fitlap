@@ -24,6 +24,7 @@ const RANGES: { value: AnalyticsRange; label: string }[] = [
 type Metric = 'workouts' | 'duration' | 'volume' | 'sets';
 
 export function AnalyticsPanel() {
+  const { colors } = useTheme();
   const navigation = useNavigation();
   const unit = useUnit();
   const [range, setRange] = useState<AnalyticsRange>('12w');
@@ -38,7 +39,7 @@ export function AnalyticsPanel() {
       </>
     );
   }
-  if (error || !data) {
+  if (!data) {
     return (
       <Card>
         <ErrorState compact error={error} onRetry={refetch} />
@@ -65,11 +66,11 @@ export function AnalyticsPanel() {
           <Animated.View entering={FadeInDown.duration(300)} style={styles.grid}>
             <View style={styles.gridRow}>
               <StatCard icon="dumbbell" label="Workouts" value={String(data.totals.workouts)} caption={`${data.averages.workoutsPerWeek}/week · ${data.averages.workoutsPerMonth}/month`} />
-              <StatCard icon="timer-outline" label="Time" value={formatDuration(data.totals.durationSeconds)} caption={`${formatDuration(data.averages.durationSecondsPerWorkout)} avg`} tint="#12A150" />
+              <StatCard icon="timer-outline" label="Time" value={formatDuration(data.totals.durationSeconds)} caption={`${formatDuration(data.averages.durationSecondsPerWorkout)} avg`} tint={colors.success} />
             </View>
             <View style={styles.gridRow}>
-              <StatCard icon="weight" label="Volume" value={formatVolume(data.totals.volumeKg, unit).split(' ')[0]} unit={unit} caption={`${formatVolume(data.averages.volumeKgPerWorkout, unit)} avg`} tint="#5B5BF6" />
-              <StatCard icon="layers-outline" label="Sets · Reps" value={`${data.totals.sets}`} unit={`· ${data.totals.reps}`} caption="Completed" tint="#E08A00" />
+              <StatCard icon="weight" label="Volume" value={formatVolume(data.totals.volumeKg, unit).split(' ')[0]} unit={unit} caption={`${formatVolume(data.averages.volumeKgPerWorkout, unit)} avg`} tint={colors.accent} />
+              <StatCard icon="layers-outline" label="Sets · Reps" value={`${data.totals.sets}`} unit={`· ${data.totals.reps}`} caption="Completed" tint={colors.warning} />
             </View>
           </Animated.View>
 
@@ -165,9 +166,9 @@ function ConsistencyCard({ data }: { data: WorkoutAnalytics }) {
   const { colors } = useTheme();
   const c = data.consistency;
   const tiles = [
-    { label: 'Current streak', value: `${c.currentWeekStreak} wk`, icon: 'fire' as const, tint: '#FF5A1F' },
-    { label: 'Longest streak', value: `${c.longestWeekStreak} wk`, icon: 'trophy-outline' as const, tint: '#E08A00' },
-    { label: 'Day streak', value: `${c.currentDayStreak} d`, icon: 'calendar-check' as const, tint: '#12A150' },
+    { label: 'Current streak', value: `${c.currentWeekStreak} wk`, icon: 'fire' as const, tint: colors.streak },
+    { label: 'Longest streak', value: `${c.longestWeekStreak} wk`, icon: 'trophy-outline' as const, tint: colors.warning },
+    { label: 'Day streak', value: `${c.currentDayStreak} d`, icon: 'calendar-check' as const, tint: colors.success },
   ];
   return (
     <Card style={styles.card}>

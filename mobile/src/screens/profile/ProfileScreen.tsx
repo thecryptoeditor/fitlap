@@ -14,6 +14,7 @@ import { formatWeight, label } from '../../utils/format';
 export function ProfileScreen({ navigation }: TabScreenProps<'ProfileTab'>) {
   const { data: user, refetch, isRefetching } = useMe();
   const { theme, preference, accent } = useThemeContext();
+  const { colors } = theme;
   const { signOut } = useAuth();
   const toast = useToast();
   const upload = useUploadAvatar();
@@ -90,20 +91,20 @@ export function ProfileScreen({ navigation }: TabScreenProps<'ProfileTab'>) {
 
       <ListGroup title="Body">
         <ListRow icon="scale-outline" title="Current weight" value={formatWeight(user.currentWeightKg, unit)} />
-        <ListRow icon="flag-outline" iconColor="#12A150" title="Target weight" value={formatWeight(user.targetWeightKg, unit)} />
-        <ListRow icon="trophy-outline" iconColor="#E08A00" title="Goals" value={user.fitnessGoals.length ? user.fitnessGoals.map(label).join(', ') : 'Not set'} />
+        <ListRow icon="flag-outline" iconColor={colors.success} title="Target weight" value={formatWeight(user.targetWeightKg, unit)} />
+        <ListRow icon="trophy-outline" iconColor={colors.warning} title="Goals" value={user.fitnessGoals.length ? user.fitnessGoals.map(label).join(', ') : 'Not set'} />
       </ListGroup>
 
       <ListGroup title="Account">
         <ListRow icon="person-outline" title="Edit profile" onPress={() => navigation.navigate('EditProfile')} />
-        <ListRow icon="settings-outline" iconColor="#5B5BF6" title="Units & goals" value={unit.toUpperCase()} onPress={() => navigation.navigate('Preferences')} />
-        <ListRow icon="key-outline" iconColor="#2F80ED" title="Change password" onPress={() => navigation.navigate('ChangePassword')} />
+        <ListRow icon="settings-outline" iconColor={colors.accent} title="Units & goals" value={unit.toUpperCase()} onPress={() => navigation.navigate('Preferences')} />
+        <ListRow icon="key-outline" iconColor={colors.info} title="Change password" onPress={() => navigation.navigate('ChangePassword')} />
       </ListGroup>
 
       <ListGroup title="Appearance">
         <ListRow
           icon={theme.dark ? 'moon-outline' : 'sunny-outline'}
-          iconColor="#9B5DE5"
+          iconColor={colors.purple}
           title="Theme"
           value={`${preference === 'system' ? 'System' : label(preference)} · ${ACCENTS[accent].label}`}
           onPress={() => navigation.navigate('Preferences')}

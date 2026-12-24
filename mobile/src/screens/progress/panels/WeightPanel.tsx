@@ -56,7 +56,7 @@ export function WeightPanel() {
       </>
     );
   }
-  if (stats.error || !stats.data) {
+  if (!stats.data) {
     return (
       <Card>
         <ErrorState compact error={stats.error} onRetry={stats.refetch} />

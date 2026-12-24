@@ -23,6 +23,9 @@ export interface ColorPalette {
   dangerSoft: string;
   info: string;
   infoSoft: string;
+  /** Streak / fire accent. */
+  streak: string;
+  purple: string;
   overlay: string;
   chartGrid: string;
   tabBar: string;
@@ -51,6 +54,8 @@ export const lightColors: ColorPalette = {
   dangerSoft: 'rgba(229, 56, 59, 0.12)',
   info: '#2F80ED',
   infoSoft: 'rgba(47, 128, 237, 0.12)',
+  streak: '#FF5A1F',
+  purple: '#8B4FE0',
   overlay: 'rgba(8, 10, 14, 0.45)',
   chartGrid: '#E7E9EE',
   tabBar: 'rgba(255, 255, 255, 0.96)',
@@ -79,6 +84,8 @@ export const darkColors: ColorPalette = {
   dangerSoft: 'rgba(255, 90, 95, 0.14)',
   info: '#4C9AFF',
   infoSoft: 'rgba(76, 154, 255, 0.14)',
+  streak: '#FF7A45',
+  purple: '#B48CFF',
   overlay: 'rgba(0, 0, 0, 0.6)',
   chartGrid: '#232836',
   tabBar: 'rgba(21, 24, 33, 0.96)',

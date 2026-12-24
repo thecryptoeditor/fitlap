@@ -24,7 +24,7 @@ export function GoalsPanel() {
       </>
     );
   }
-  if (error || !data) {
+  if (!data) {
     return (
       <Card>
         <ErrorState compact error={error} onRetry={refetch} />
