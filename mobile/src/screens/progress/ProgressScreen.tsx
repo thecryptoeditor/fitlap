@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { ActionSheetIOS, Pressable, StyleSheet, View } from 'react-native';
+import { ActionSheetIOS, Pressable, StyleSheet } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { ListGroup, ListRow, Screen, SegmentedControl } from '../../components/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import type { TabScreenProps } from '../../navigation/types';
@@ -61,12 +62,12 @@ export function ProgressScreen({ navigation }: TabScreenProps<'ProgressTab'>) {
     >
       <SegmentedControl options={PANELS} value={panel} onChange={setPanel} />
 
-      <View style={styles.panel}>
+      <Animated.View key={panel} entering={FadeIn.duration(220)} style={styles.panel}>
         {panel === 'weight' && <WeightPanel />}
         {panel === 'analytics' && <AnalyticsPanel />}
         {panel === 'records' && <RecordsPanel />}
         {panel === 'goals' && <GoalsPanel />}
-      </View>
+      </Animated.View>
 
       <ListGroup title="History">
         <ListRow icon="calendar-outline" title="Workout calendar" subtitle="Training and rest days by month" onPress={() => navigation.navigate('Calendar')} />

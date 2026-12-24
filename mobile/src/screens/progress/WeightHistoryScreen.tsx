@@ -29,7 +29,7 @@ export function WeightHistoryScreen({ navigation }: RootScreenProps<'WeightHisto
   }, [navigation, colors]);
 
   if (history.isLoading) return <LoadingState />;
-  if (history.error) return <ErrorState error={history.error} onRetry={history.refetch} />;
+  if (history.error && !history.data) return <ErrorState error={history.error} onRetry={history.refetch} />;
 
   return (
     <FlatList

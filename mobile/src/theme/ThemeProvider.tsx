@@ -21,6 +21,8 @@ interface ThemeContextValue {
   setPreference: (p: ThemePreference) => void;
   accent: AccentName;
   setAccent: (a: AccentName) => void;
+  /** False until the saved appearance has been read, so the app never flashes the wrong theme. */
+  ready: boolean;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -30,10 +32,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const system = useColorScheme();
   const [preference, setPreferenceState] = useState<ThemePreference>('system');
   const [accent, setAccentState] = useState<AccentName>(DEFAULT_ACCENT);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    preferenceStorage.getTheme().then(setPreferenceState);
-    preferenceStorage.getAccent().then(setAccentState);
+    Promise.all([preferenceStorage.getTheme().then(setPreferenceState), preferenceStorage.getAccent().then(setAccentState)])
+      .catch(() => undefined)
+      .finally(() => setReady(true));
   }, []);
 
   const setAccent = useCallback((a: AccentName) => {
@@ -57,8 +61,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       setPreference,
       accent,
       setAccent,
+      ready,
     };
-  }, [dark, accent, preference, setPreference, setAccent]);
+  }, [dark, accent, preference, setPreference, setAccent, ready]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
@@ -70,3 +75,4 @@ export function useThemeContext() {
 }
 
 export const useTheme = () => useThemeContext().theme;
+export const useThemeReady = () => useThemeContext().ready;

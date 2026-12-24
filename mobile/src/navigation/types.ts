@@ -38,7 +38,8 @@ export type RootStackParamList = {
   ExercisePicker: { target: PickerTarget; single?: boolean };
   /** Live session (in progress), editor for a completed one, or — without id — logging a past workout. */
   Session: { id?: string; picked?: PickedExercise[] } | undefined;
-  SessionDetail: { id: string };
+  /** justFinished shows the celebration card right after completing a workout. */
+  SessionDetail: { id: string; justFinished?: boolean };
   WorkoutHistory: undefined;
   // Weight
   WeightEntry: { id?: string } | undefined;

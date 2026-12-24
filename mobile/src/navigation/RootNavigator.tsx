@@ -1,6 +1,7 @@
 import { DarkTheme, DefaultTheme, NavigationContainer, type Theme as NavTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import React, { useMemo } from 'react';
+import * as SplashScreen from 'expo-splash-screen';
+import React, { useEffect, useMemo } from 'react';
 import { ErrorState, LoadingState, Screen } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useMe } from '../hooks/useProfile';
@@ -27,7 +28,7 @@ import { SessionDetailScreen } from '../screens/workout/SessionDetailScreen';
 import { SessionScreen } from '../screens/workout/SessionScreen';
 import { WorkoutEditorScreen } from '../screens/workout/WorkoutEditorScreen';
 import { WorkoutHistoryScreen } from '../screens/workout/WorkoutHistoryScreen';
-import { useTheme } from '../theme/ThemeProvider';
+import { useTheme, useThemeReady } from '../theme/ThemeProvider';
 import { MainTabs } from './MainTabs';
 import type { RootStackParamList } from './types';
 
@@ -38,6 +39,13 @@ export function RootNavigator() {
   const theme = useTheme();
   const { status } = useAuth();
   const me = useMe(status === 'signedIn');
+  const themeReady = useThemeReady();
+  const booting = !themeReady || status === 'loading' || (status === 'signedIn' && me.isLoading);
+
+  // The native splash stays up (see App.tsx) until the theme and session are restored.
+  useEffect(() => {
+    if (!booting) void SplashScreen.hideAsync().catch(() => undefined);
+  }, [booting]);
 
   const navTheme = useMemo<NavTheme>(() => {
     const base = theme.dark ? DarkTheme : DefaultTheme;
@@ -47,7 +55,7 @@ export function RootNavigator() {
     };
   }, [theme]);
 
-  if (status === 'loading' || (status === 'signedIn' && me.isLoading)) return <LoadingState />;
+  if (booting) return <LoadingState />;
   if (status === 'signedIn' && !me.data) {
     return (
       <Screen>

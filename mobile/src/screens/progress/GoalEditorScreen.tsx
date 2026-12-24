@@ -33,7 +33,7 @@ export function GoalEditorScreen(props: RootScreenProps<'GoalEditor'>) {
   const id = props.route.params?.id;
   const goal = useGoal(id);
   if (id && goal.isLoading) return <LoadingState />;
-  if (id && (goal.error || !goal.data)) {
+  if (id && !goal.data) {
     return (
       <Screen underHeader>
         <ErrorState error={goal.error} onRetry={goal.refetch} />

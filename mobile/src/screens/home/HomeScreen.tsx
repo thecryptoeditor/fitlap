@@ -38,6 +38,7 @@ import {
 } from '../../utils/format';
 
 export function HomeScreen({ navigation }: TabScreenProps<'HomeTab'>) {
+  const { colors } = useTheme();
   const { data, error, isLoading, refetch, isRefetching } = useDashboard();
 
   // Refresh when returning to the tab (e.g. after logging something elsewhere).
@@ -48,7 +49,7 @@ export function HomeScreen({ navigation }: TabScreenProps<'HomeTab'>) {
   );
 
   if (isLoading) return <HomeSkeleton />;
-  if (error || !data) {
+  if (!data) {
     return (
       <Screen>
         <ErrorState error={error} onRetry={refetch} />
@@ -92,11 +93,11 @@ export function HomeScreen({ navigation }: TabScreenProps<'HomeTab'>) {
             caption={data.week.workouts >= data.week.goal ? 'Weekly goal reached 🎉' : `${data.week.goal - data.week.workouts} to go`}
             captionTone={data.week.workouts >= data.week.goal ? 'success' : 'neutral'}
           />
-          <StatCard icon="weight" label="Volume" value={formatVolume(data.totals.volumeKg, unit).split(' ')[0]} unit={unit} caption="Total lifted" tint="#5B5BF6" />
+          <StatCard icon="weight" label="Volume" value={formatVolume(data.totals.volumeKg, unit).split(' ')[0]} unit={unit} caption="Total lifted" tint={colors.accent} />
         </View>
         <View style={styles.gridRow}>
-          <StatCard icon="dumbbell" label="Workouts" value={`${data.totals.workouts}`} caption={`${formatDuration(data.totals.durationSeconds)} trained`} tint="#12A150" />
-          <StatCard icon="trophy-outline" label="Records" value={`${data.totals.personalRecords}`} caption="Personal bests" tint="#E08A00" />
+          <StatCard icon="dumbbell" label="Workouts" value={`${data.totals.workouts}`} caption={`${formatDuration(data.totals.durationSeconds)} trained`} tint={colors.success} />
+          <StatCard icon="trophy-outline" label="Records" value={`${data.totals.personalRecords}`} caption="Personal bests" tint={colors.warning} />
         </View>
       </Animated.View>
 
@@ -213,6 +214,7 @@ function QuickAction({ icon, label, onPress, primary }: { icon: keyof typeof Ion
 }
 
 function WeeklyActivity({ data }: { data: Dashboard }) {
+  const { colors } = useTheme();
   const today = new Date();
   const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
   const bars = data.week.days.map((d) => ({ key: d.date, label: d.label.charAt(0), value: Math.round(d.durationSeconds / 60), highlight: d.date === todayKey }));
@@ -226,7 +228,7 @@ function WeeklyActivity({ data }: { data: Dashboard }) {
             {activeDays} active {activeDays === 1 ? 'day' : 'days'} · {formatDuration(data.week.durationSeconds)}
           </AppText>
         </View>
-        <MaterialCommunityIcons name="fire" size={24} color="#FF5A1F" />
+        <MaterialCommunityIcons name="fire" size={24} color={colors.streak} />
       </View>
       <BarChart data={bars} height={150} formatValue={(v) => `${v} min`} emptyMessage="No workouts this week yet" />
     </Card>

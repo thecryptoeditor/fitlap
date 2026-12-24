@@ -42,7 +42,7 @@ export function ExerciseDetailScreen({ route, navigation }: RootScreenProps<'Exe
   }, [navigation, ex, colors, toggleFav, toast]);
 
   if (isLoading) return <LoadingState />;
-  if (error || !ex) {
+  if (!ex) {
     return (
       <Screen underHeader>
         <ErrorState error={error} onRetry={refetch} />

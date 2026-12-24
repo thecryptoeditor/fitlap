@@ -84,6 +84,10 @@ export function ExercisePickerScreen({ navigation, route }: RootScreenProps<'Exe
         keyExtractor={(e) => e.id}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
+        initialNumToRender={10}
+        maxToRenderPerBatch={10}
+        windowSize={9}
+        removeClippedSubviews
         contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 100 }]}
         onEndReached={() => list.hasNextPage && !list.isFetchingNextPage && list.fetchNextPage()}
         onEndReachedThreshold={0.4}

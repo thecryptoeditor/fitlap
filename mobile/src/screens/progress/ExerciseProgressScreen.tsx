@@ -29,7 +29,7 @@ export function ExerciseProgressScreen({ navigation, route }: RootScreenProps<'E
   const { data, error, isLoading, refetch, isPlaceholderData } = useExerciseProgress(route.params.id, range);
 
   if (isLoading) return <LoadingState />;
-  if (error || !data) {
+  if (!data) {
     const notFound = (error as { status?: number })?.status === 404;
     return (
       <Screen underHeader>

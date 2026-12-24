@@ -16,7 +16,7 @@ export function WeightEntryScreen(props: RootScreenProps<'WeightEntry'>) {
   const id = props.route.params?.id;
   const record = useWeightRecord(id);
   if (id && record.isLoading) return <LoadingState />;
-  if (id && (record.error || !record.data)) {
+  if (id && !record.data) {
     return (
       <Screen underHeader>
         <ErrorState error={record.error} onRetry={record.refetch} />
