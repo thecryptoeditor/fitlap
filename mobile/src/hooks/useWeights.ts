@@ -36,6 +36,9 @@ function useInvalidateWeights() {
       qc.invalidateQueries({ queryKey: qk.weightsAll }),
       qc.invalidateQueries({ queryKey: qk.me }),
       qc.invalidateQueries({ queryKey: qk.dashboard }),
+      // Weight analytics and target-weight goals depend on weigh-ins.
+      qc.invalidateQueries({ queryKey: qk.analyticsAll }),
+      qc.invalidateQueries({ queryKey: qk.goalsAll }),
     ]);
 }
 

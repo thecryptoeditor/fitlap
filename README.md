@@ -22,10 +22,14 @@ Working right now:
 - personal records are detected automatically when a workout is finished (heaviest weight, most reps, best volume, estimated 1RM). A first-ever lift is a baseline, not a PR
 - weight tracking – log in kg or lbs with a date and note, edit / delete entries, history with change per entry, BMI, progress to target, average weekly change, and 7D / 30D / 3M / 6M / 1Y / custom range graphs
 
+- analytics (Progress → Analytics) – totals and averages, workouts / time / volume / sets per week or month, consistency and streaks, most trained muscle groups, training days, and per-exercise progression (estimated 1RM, max weight, volume, reps) with history
+- personal records (Progress → Records) – all-time totals, first workout date, longest streaks, best workouts, current bests per exercise, and an achievement history of every PR
+- goals (Progress → Goals) – target body weight, weekly workouts, daily active minutes, and strength or rep targets per exercise. Progress is tracked live, with weekly/daily history, optional deadlines, and automatic completion. Weight / weekly / daily goals also update the matching profile settings
+- workout calendar – monthly view with workout and rest days, weekly frequency against your goal, and each day's workouts
+
 Still to do:
 
-- analytics, personal records screen, goals, calendar
-- TestFlight build
+- Phase 4: UI polish, performance, TestFlight build
 
 ## Running it locally
 
@@ -117,6 +121,16 @@ PATCH  /sessions/:id        DELETE /sessions/:id
 POST   /sessions/:id/complete   drops unticked sets, detects PRs, returns { session, newRecords }
 POST   /sessions/:id/repeat     starts a new live workout with the same exercises and sets
 POST   /sessions/:id/template   saves it as a workout template
+
+GET    /analytics/workouts         ?range=4w|12w|6m|1y|all, tzOffset
+GET    /analytics/exercises        (exercises you've performed)
+GET    /analytics/exercises/:id    ?range, tzOffset  (per-workout history + bests)
+GET    /analytics/weight           ?tzOffset  (weekly / monthly averages)
+GET    /records                    ?tzOffset  (bests per exercise, totals, streaks)
+GET    /records/history            ?page, limit, exercise
+GET    /goals                      ?status=active|completed|abandoned|all, tzOffset
+GET    /goals/:id     POST /goals     PATCH /goals/:id     DELETE /goals/:id
+GET    /calendar                   ?month=YYYY-MM, tzOffset
 ```
 
 Weights are always stored in kg. The app converts to lbs for display if you choose that unit.

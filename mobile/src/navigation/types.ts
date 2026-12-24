@@ -1,11 +1,11 @@
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps, NavigatorScreenParams } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import type { ExerciseSummary } from '../types/api';
+import type { ExerciseSummary, GoalType } from '../types/api';
 
 /** What the exercise picker hands back to the screen that opened it. */
 export type PickedExercise = Pick<ExerciseSummary, 'id' | 'name' | 'category' | 'type' | 'recommendedSets' | 'recommendedReps' | 'restSeconds'>;
-export type PickerTarget = 'WorkoutEditor' | 'Session';
+export type PickerTarget = 'WorkoutEditor' | 'Session' | 'GoalEditor';
 
 export type TabParamList = {
   HomeTab: undefined;
@@ -34,7 +34,8 @@ export type RootStackParamList = {
   DeleteAccount: undefined;
   // Workouts
   WorkoutEditor: { id?: string; picked?: PickedExercise[] } | undefined;
-  ExercisePicker: { target: PickerTarget };
+  /** `single` picks one exercise (goals); otherwise multi-select. */
+  ExercisePicker: { target: PickerTarget; single?: boolean };
   /** Live session (in progress), editor for a completed one, or — without id — logging a past workout. */
   Session: { id?: string; picked?: PickedExercise[] } | undefined;
   SessionDetail: { id: string };
@@ -42,6 +43,11 @@ export type RootStackParamList = {
   // Weight
   WeightEntry: { id?: string } | undefined;
   WeightHistory: undefined;
+  // Progress (Phase 3)
+  ExerciseProgress: { id: string; name?: string };
+  RecordHistory: undefined;
+  GoalEditor: { id?: string; type?: GoalType; picked?: PickedExercise[] } | undefined;
+  Calendar: undefined;
 };
 
 export type RootScreenProps<T extends keyof RootStackParamList> = NativeStackScreenProps<RootStackParamList, T>;

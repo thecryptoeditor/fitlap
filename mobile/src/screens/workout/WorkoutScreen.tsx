@@ -79,9 +79,14 @@ export function WorkoutScreen({ navigation }: TabScreenProps<'WorkoutTab'>) {
       refreshing={refreshing}
       onRefresh={onRefresh}
       headerRight={
-        <Pressable onPress={() => navigation.navigate('WorkoutEditor')} hitSlop={10} accessibilityRole="button" accessibilityLabel="New workout plan">
-          <Ionicons name="add-circle" size={34} color={colors.primary} />
-        </Pressable>
+        <View style={styles.headerIcons}>
+          <Pressable onPress={() => navigation.navigate('Calendar')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Workout calendar">
+            <Ionicons name="calendar-outline" size={28} color={colors.primary} />
+          </Pressable>
+          <Pressable onPress={() => navigation.navigate('WorkoutEditor')} hitSlop={10} accessibilityRole="button" accessibilityLabel="New workout plan">
+            <Ionicons name="add-circle" size={34} color={colors.primary} />
+          </Pressable>
+        </View>
       }
     >
       {active.data ? (
@@ -205,6 +210,7 @@ function WorkoutCard({ workout, onPress, onStart }: { workout: Workout; onPress:
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  headerIcons: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   shrink: { flexShrink: 1 },
   quickRow: { flexDirection: 'row', gap: 12 },
   section: { gap: 10 },

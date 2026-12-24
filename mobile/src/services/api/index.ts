@@ -1,5 +1,17 @@
 import type {
+  AnalyticsRange,
   AuthResponse,
+  CalendarMonth,
+  ExerciseProgress,
+  Goal,
+  GoalInput,
+  GoalStatus,
+  GoalUpdate,
+  PerformedExercise,
+  PersonalRecord,
+  RecordsOverview,
+  WeightAnalytics,
+  WorkoutAnalytics,
   CategoryCount,
   Dashboard,
   Exercise,
@@ -98,4 +110,28 @@ export const sessionApi = {
   repeat: (id: string) => http.post<WorkoutSession>(`/sessions/${id}/repeat`, {}),
   saveAsTemplate: (id: string, name?: string) => http.post<{ id: string; name: string }>(`/sessions/${id}/template`, name ? { name } : {}),
   remove: (id: string) => http.delete<{ deleted: boolean }>(`/sessions/${id}`),
+};
+
+export const analyticsApi = {
+  workouts: (range: AnalyticsRange) => http.get<WorkoutAnalytics>('/analytics/workouts', { range, tzOffset: tz() }),
+  exercises: () => http.get<PerformedExercise[]>('/analytics/exercises'),
+  exercise: (id: string, range: AnalyticsRange) => http.get<ExerciseProgress>(`/analytics/exercises/${id}`, { range, tzOffset: tz() }),
+  weight: () => http.get<WeightAnalytics>('/analytics/weight', { tzOffset: tz() }),
+};
+
+export const recordApi = {
+  overview: () => http.get<RecordsOverview>('/records', { tzOffset: tz() }),
+  history: (page = 1, limit = 30, exercise?: string) => http.getPage<PersonalRecord>('/records/history', { page, limit, exercise }),
+};
+
+export const goalApi = {
+  list: (status: GoalStatus | 'all' = 'all') => http.get<Goal[]>('/goals', { status, tzOffset: tz() }),
+  get: (id: string) => http.get<Goal>(`/goals/${id}`, { tzOffset: tz() }),
+  create: (body: GoalInput) => http.post<Goal>(`/goals?tzOffset=${tz()}`, body),
+  update: (id: string, body: GoalUpdate) => http.patch<Goal>(`/goals/${id}?tzOffset=${tz()}`, body),
+  remove: (id: string) => http.delete<{ deleted: boolean }>(`/goals/${id}`),
+};
+
+export const calendarApi = {
+  month: (month: string) => http.get<CalendarMonth>('/calendar', { month, tzOffset: tz() }),
 };

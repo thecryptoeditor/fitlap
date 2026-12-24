@@ -51,13 +51,19 @@ export function ExercisePickerScreen({ navigation, route }: RootScreenProps<'Exe
     });
   }, [navigation]);
 
-  const toggle = (e: ExerciseSummary) =>
+  const single = !!route.params.single;
+  const toggle = (e: ExerciseSummary) => {
+    if (single) {
+      navigation.popTo(route.params.target, { picked: [toPicked(e)] }, { merge: true });
+      return;
+    }
     setSelected((prev) => {
       const next = new Map(prev);
       if (next.has(e.id)) next.delete(e.id);
       else next.set(e.id, toPicked(e));
       return next;
     });
+  };
 
   const done = () => navigation.popTo(route.params.target, { picked: [...selected.values()] }, { merge: true });
 
@@ -116,9 +122,11 @@ export function ExercisePickerScreen({ navigation, route }: RootScreenProps<'Exe
         }}
       />
 
+      {!single && (
       <View style={[styles.footer, { paddingBottom: insets.bottom + 12, backgroundColor: colors.background, borderTopColor: colors.border }]}>
         <Button title={selected.size ? `Add ${selected.size} exercise${selected.size === 1 ? '' : 's'}` : 'Select exercises'} disabled={!selected.size} onPress={done} icon="add" />
       </View>
+      )}
     </View>
   );
 }
