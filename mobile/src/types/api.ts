@@ -200,3 +200,181 @@ export interface Dashboard {
     achievedAt: string;
   }[];
 }
+
+/* ───────────── Weight tracking ───────────── */
+
+export const WEIGHT_RANGES = ['7d', '30d', '3m', '6m', '1y', 'all', 'custom'] as const;
+export type WeightRange = (typeof WEIGHT_RANGES)[number];
+
+export interface WeightRecord {
+  id: string;
+  weightKg: number;
+  unit: WeightUnit;
+  recordedAt: string;
+  note: string;
+  createdAt: string;
+  /** Change since the previous (older) record; null for the first ever entry. */
+  changeKg: number | null;
+}
+
+export interface WeightInput {
+  weightKg: number;
+  unit: WeightUnit;
+  recordedAt: string;
+  note: string;
+}
+
+export interface WeightStats {
+  range: WeightRange;
+  from: string | null;
+  to: string;
+  unit: WeightUnit;
+  points: { id: string; date: string; weightKg: number }[];
+  summary: {
+    currentKg: number | null;
+    startingKg: number | null;
+    targetKg: number | null;
+    totalChangeKg: number | null;
+    totalChangePercent: number | null;
+    toGoKg: number | null;
+    progressPercent: number | null;
+    avgWeeklyChangeKg: number | null;
+    bmi: number | null;
+    bmiCategory: BmiCategory | null;
+    totalEntries: number;
+  };
+  rangeStats: {
+    entries: number;
+    changeKg: number | null;
+    changePercent: number | null;
+    minKg: number | null;
+    maxKg: number | null;
+    averageKg: number | null;
+    avgWeeklyChangeKg: number | null;
+  };
+}
+
+/* ───────────── Workouts (plans & templates) ───────────── */
+
+export interface PlannedSet {
+  reps: number | null;
+  weightKg: number | null;
+  durationSeconds: number | null;
+  restSeconds: number | null;
+}
+
+export type WorkoutExerciseRef = Pick<
+  ExerciseSummary,
+  'id' | 'name' | 'category' | 'type' | 'primaryMuscle' | 'equipment' | 'difficulty' | 'imageUrl' | 'recommendedSets' | 'recommendedReps' | 'restSeconds'
+>;
+
+export interface Workout {
+  id: string;
+  name: string;
+  notes: string;
+  isTemplate: boolean;
+  lastPerformedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  exercises: { id: string; exercise: WorkoutExerciseRef; sets: PlannedSet[]; notes: string }[];
+  exerciseCount: number;
+  setCount: number;
+  categories: ExerciseCategory[];
+}
+
+export interface WorkoutInput {
+  name: string;
+  notes: string;
+  isTemplate: boolean;
+  exercises: { exercise: string; sets: PlannedSet[]; notes: string }[];
+}
+
+/* ───────────── Sessions (performed workouts) ───────────── */
+
+export type SessionStatus = 'in_progress' | 'completed';
+
+export interface PerformedSet {
+  reps: number | null;
+  weightKg: number | null;
+  durationSeconds: number | null;
+  distanceKm: number | null;
+  restSeconds: number | null;
+  completed: boolean;
+}
+
+export interface SessionExercise {
+  id: string;
+  exerciseId: string;
+  exerciseName: string;
+  category: ExerciseCategory;
+  exerciseType: ExerciseType;
+  notes: string;
+  sets: PerformedSet[];
+}
+
+export interface PersonalRecord {
+  id: string;
+  exerciseId: string;
+  exerciseName: string;
+  type: 'max_weight' | 'max_reps' | 'max_volume' | 'estimated_1rm';
+  value: number;
+  weightKg: number | null;
+  reps: number | null;
+  previousValue: number | null;
+  achievedAt: string;
+}
+
+export interface WorkoutSession {
+  id: string;
+  workoutId: string | null;
+  name: string;
+  status: SessionStatus;
+  startedAt: string;
+  completedAt: string | null;
+  durationSeconds: number;
+  notes: string;
+  totalSets: number;
+  totalReps: number;
+  totalVolumeKg: number;
+  createdAt: string;
+  updatedAt: string;
+  exercises: SessionExercise[];
+  /** PRs set in this session (beating an earlier best). */
+  records: PersonalRecord[];
+  /** Last time each exercise (by exercise id) was performed before this session. */
+  previous: Record<string, { date: string; sets: PerformedSet[] }>;
+}
+
+export interface SessionSummary {
+  id: string;
+  workoutId: string | null;
+  name: string;
+  status: SessionStatus;
+  startedAt: string;
+  completedAt: string | null;
+  durationSeconds: number;
+  totalSets: number;
+  totalReps: number;
+  totalVolumeKg: number;
+  exerciseCount: number;
+  exerciseNames: string[];
+  categories: ExerciseCategory[];
+}
+
+export interface SessionExerciseInput {
+  exercise: string;
+  sets: PerformedSet[];
+  notes: string;
+}
+
+export type StartSessionInput =
+  | { workoutId?: string; name?: string; exercises?: SessionExerciseInput[] }
+  | { status: 'completed'; name: string; startedAt: string; durationSeconds: number; exercises: SessionExerciseInput[]; notes?: string };
+
+export type UpdateSessionInput = Partial<{
+  name: string;
+  notes: string;
+  exercises: SessionExerciseInput[];
+  startedAt: string;
+  durationSeconds: number;
+}>;

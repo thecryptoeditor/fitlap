@@ -8,7 +8,17 @@ import type {
   Favourite,
   Paginated,
   ProfileUpdate,
+  SessionSummary,
+  StartSessionInput,
+  UpdateSessionInput,
   User,
+  WeightInput,
+  WeightRange,
+  WeightRecord,
+  WeightStats,
+  Workout,
+  WorkoutInput,
+  WorkoutSession,
 } from '../../types/api';
 import { http } from './client';
 
@@ -54,4 +64,38 @@ export const favouriteApi = {
 
 export const dashboardApi = {
   get: () => http.get<Dashboard>('/dashboard', { tzOffset: new Date().getTimezoneOffset() }),
+};
+
+const tz = () => new Date().getTimezoneOffset();
+
+export const weightApi = {
+  list: (page = 1, limit = 30) => http.getPage<WeightRecord>('/weights', { page, limit }),
+  stats: (range: WeightRange, custom?: { from: Date; to: Date }) =>
+    http.get<WeightStats>('/weights/stats', { range, tzOffset: tz(), from: custom?.from.toISOString(), to: custom?.to.toISOString() }),
+  get: (id: string) => http.get<WeightRecord>(`/weights/${id}`),
+  create: (body: WeightInput) => http.post<WeightRecord>('/weights', body),
+  update: (id: string, body: Partial<WeightInput>) => http.patch<WeightRecord>(`/weights/${id}`, body),
+  remove: (id: string) => http.delete<{ deleted: boolean }>(`/weights/${id}`),
+};
+
+export const workoutApi = {
+  list: (template?: boolean) => http.getPage<Workout>('/workouts', { template: template === undefined ? undefined : String(template), limit: 100 }),
+  get: (id: string) => http.get<Workout>(`/workouts/${id}`),
+  create: (body: WorkoutInput) => http.post<Workout>('/workouts', body),
+  update: (id: string, body: Partial<WorkoutInput>) => http.patch<Workout>(`/workouts/${id}`, body),
+  remove: (id: string) => http.delete<{ deleted: boolean }>(`/workouts/${id}`),
+  duplicate: (id: string) => http.post<Workout>(`/workouts/${id}/duplicate`, {}),
+};
+
+export const sessionApi = {
+  history: (page = 1, limit = 20) => http.getPage<SessionSummary>('/sessions', { page, limit, status: 'completed' }),
+  active: () => http.get<WorkoutSession | null>('/sessions/active'),
+  get: (id: string) => http.get<WorkoutSession>(`/sessions/${id}`),
+  start: (body: StartSessionInput) => http.post<WorkoutSession>('/sessions', body),
+  update: (id: string, body: UpdateSessionInput) => http.patch<WorkoutSession>(`/sessions/${id}`, body),
+  complete: (id: string, body: { durationSeconds?: number; notes?: string } = {}) =>
+    http.post<{ session: WorkoutSession; newRecords: WorkoutSession['records'] }>(`/sessions/${id}/complete`, body),
+  repeat: (id: string) => http.post<WorkoutSession>(`/sessions/${id}/repeat`, {}),
+  saveAsTemplate: (id: string, name?: string) => http.post<{ id: string; name: string }>(`/sessions/${id}/template`, name ? { name } : {}),
+  remove: (id: string) => http.delete<{ deleted: boolean }>(`/sessions/${id}`),
 };

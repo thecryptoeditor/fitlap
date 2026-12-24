@@ -1,5 +1,5 @@
 import { Schema, Types, model, type InferSchemaType } from 'mongoose';
-import { EXERCISE_CATEGORIES, SESSION_STATUSES } from './enums';
+import { EXERCISE_CATEGORIES, EXERCISE_TYPES, SESSION_STATUSES } from './enums';
 
 const performedSetSchema = new Schema(
   {
@@ -19,6 +19,7 @@ const sessionExerciseSchema = new Schema(
     // Snapshots keep history readable even if the exercise is later edited/removed.
     exerciseName: { type: String, required: true },
     category: { type: String, enum: EXERCISE_CATEGORIES, required: true },
+    exerciseType: { type: String, enum: EXERCISE_TYPES, default: 'strength' },
     sets: { type: [performedSetSchema], default: [] },
     notes: { type: String, default: '', maxlength: 500 },
   },

@@ -9,6 +9,10 @@ import { connectDatabase, disconnectDatabase } from '../config/db';
 import { Exercise } from '../models/Exercise';
 import { User } from '../models/User';
 import { WeightRecord } from '../models/WeightRecord';
+import { Workout } from '../models/Workout';
+import { WorkoutSession } from '../models/WorkoutSession';
+import { PersonalRecord } from '../models/PersonalRecord';
+import { startSession } from '../modules/sessions/session.service';
 import { addDays, round } from '../utils/fitness';
 import { SEED_EXERCISES } from './exercises.data';
 
@@ -54,7 +58,53 @@ async function seedDemoUser() {
   user.startingWeightKg = records[0].weightKg;
   user.currentWeightKg = records[records.length - 1].weightKg;
   await user.save();
+  await seedDemoWorkouts(user.id);
   return email;
+}
+
+/** Two plans and ~3 weeks of alternating push/legs sessions with slowly increasing loads (so PRs show up). */
+async function seedDemoWorkouts(userId: string) {
+  await Promise.all([Workout.deleteMany({ user: userId }), WorkoutSession.deleteMany({ user: userId }), PersonalRecord.deleteMany({ user: userId })]);
+  const bySlug = async (name: string) => {
+    const ex = await Exercise.findOne({ slug: slugify(name), createdBy: null }).lean();
+    if (!ex) throw new Error(`Seed exercise missing: ${name}`);
+    return ex._id.toString();
+  };
+  const [bench, ohp, pushUp, squat, rdl, lunge] = await Promise.all(
+    ['Barbell Bench Press', 'Overhead Press', 'Push-Up', 'Barbell Back Squat', 'Romanian Deadlift', 'Walking Lunge'].map((n) => bySlug(n).catch(() => null)),
+  );
+  const push = [bench, ohp, pushUp].filter(Boolean) as string[];
+  const legs = [squat, rdl, lunge].filter(Boolean) as string[];
+  const plannedSets = (reps: number, weightKg: number | null) => Array.from({ length: 3 }, () => ({ reps, weightKg, durationSeconds: null, restSeconds: 90 }));
+
+  const [pushPlan, legPlan] = await Workout.create([
+    { user: userId, name: 'Push Day', isTemplate: true, exercises: push.map((e, i) => ({ exercise: e, sets: plannedSets(i === 2 ? 15 : 8, i === 2 ? null : [60, 35][i]) })) },
+    { user: userId, name: 'Leg Day', isTemplate: false, exercises: legs.map((e, i) => ({ exercise: e, sets: plannedSets(i === 2 ? 12 : 6, i === 2 ? 10 : [80, 60][i]) })) },
+  ]);
+
+  const set = (reps: number, weightKg: number | null) => ({ reps, weightKg, durationSeconds: null, distanceKm: null, restSeconds: 90, completed: true });
+  for (let i = 0; i < 8; i++) {
+    const day = addDays(new Date(), -(22 - i * 3)); // last one was yesterday
+    day.setHours(18, 0, 0, 0);
+    const isPush = i % 2 === 0;
+    const step = Math.floor(i / 2) * 2.5;
+    const ids = isPush ? push : legs;
+    await startSession(userId, {
+      status: 'completed',
+      workoutId: (isPush ? pushPlan : legPlan).id,
+      name: isPush ? 'Push Day' : 'Leg Day',
+      startedAt: day,
+      durationSeconds: 2700 + i * 120,
+      notes: '',
+      exercises: ids.map((e, j) => ({
+        exercise: e,
+        notes: '',
+        sets: isPush
+          ? j === 2 ? [set(15 + i, null), set(12 + i, null)] : [set(8, [60, 35][j] + step), set(8, [60, 35][j] + step), set(6, [60, 35][j] + step)]
+          : j === 2 ? [set(12, 10 + step), set(12, 10 + step)] : [set(6, [80, 60][j] + step * 2), set(6, [80, 60][j] + step * 2), set(5, [80, 60][j] + step * 2)],
+      })),
+    });
+  }
 }
 
 async function main() {
