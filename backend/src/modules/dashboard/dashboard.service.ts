@@ -66,8 +66,9 @@ export async function getDashboard(userIdStr: string, tzOffset: number) {
       .sort({ recordedAt: 1 })
       .select('weightKg recordedAt')
       .lean(),
-    PersonalRecord.countDocuments({ user: userId }),
-    PersonalRecord.find({ user: userId }).sort({ achievedAt: -1 }).limit(3).lean(),
+    // Only count records that beat an earlier best (a first-ever lift is a baseline, not a PR).
+    PersonalRecord.countDocuments({ user: userId, previousValue: { $ne: null } }),
+    PersonalRecord.find({ user: userId, previousValue: { $ne: null } }).sort({ achievedAt: -1 }).limit(3).lean(),
     WeightRecord.exists({ user: userId, recordedAt: { $gte: todayStart, $lt: addDays(todayStart, 1) } }),
   ]);
 

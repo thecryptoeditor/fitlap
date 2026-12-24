@@ -79,7 +79,7 @@ export function HomeScreen({ navigation }: TabScreenProps<'HomeTab'>) {
 
       <Animated.View entering={FadeInDown.delay(120).duration(400)} style={styles.quickRow}>
         <QuickAction icon="add-circle" label="Start workout" onPress={() => navigation.navigate('WorkoutTab')} primary />
-        <QuickAction icon="scale-outline" label="Log weight" onPress={() => navigation.navigate('ProgressTab')} />
+        <QuickAction icon="scale-outline" label="Log weight" onPress={() => navigation.navigate('WeightEntry')} />
       </Animated.View>
 
       <Animated.View entering={FadeInDown.delay(180).duration(400)} style={styles.grid}>
@@ -109,7 +109,7 @@ export function HomeScreen({ navigation }: TabScreenProps<'HomeTab'>) {
       </Animated.View>
 
       <Animated.View entering={FadeInDown.delay(360).duration(400)}>
-        <RecentActivity data={data} unit={unit} onStart={() => navigation.navigate('WorkoutTab')} />
+        <RecentActivity data={data} unit={unit} onStart={() => navigation.navigate('WorkoutTab')} onOpen={(id) => navigation.navigate('SessionDetail', { id })} />
       </Animated.View>
     </Screen>
   );
@@ -269,7 +269,7 @@ function DailyGoals({ data }: { data: Dashboard }) {
   );
 }
 
-function RecentActivity({ data, unit, onStart }: { data: Dashboard; unit: WeightUnit; onStart: () => void }) {
+function RecentActivity({ data, unit, onStart, onOpen }: { data: Dashboard; unit: WeightUnit; onStart: () => void; onOpen: (id: string) => void }) {
   const { colors } = useTheme();
   return (
     <View>
@@ -283,7 +283,7 @@ function RecentActivity({ data, unit, onStart }: { data: Dashboard; unit: Weight
           {data.recentActivities.map((a) => {
             const cat = a.categories[0];
             return (
-              <Card key={a.id} style={styles.activity}>
+              <Card key={a.id} style={styles.activity} onPress={() => onOpen(a.id)} accessibilityLabel={`${a.name}, ${relativeDay(a.startedAt)}`}>
                 <View style={[styles.activityIcon, { backgroundColor: colors.primarySoft }]}>
                   <MaterialCommunityIcons name={cat ? CATEGORY_META[cat].icon : 'dumbbell'} size={22} color={colors.primary} />
                 </View>

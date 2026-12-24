@@ -89,6 +89,25 @@ export async function getExercise(userId: string, id: string) {
   return serialize(ex, favs, userId);
 }
 
+export type ExerciseSnapshot = { name: string; category: string; type: string; restSeconds: number; recommendedSets: number };
+
+/**
+ * Resolves exercise ids the user may use (library + own custom) to the fields that
+ * workouts and sessions snapshot. Throws 404 naming the first id that is missing or not visible,
+ * unless `lenient` is set, in which case missing ids are simply left out of the map.
+ */
+export async function resolveExercises(userId: string, ids: string[], { lenient = false } = {}): Promise<Map<string, ExerciseSnapshot>> {
+  const unique = [...new Set(ids)];
+  if (!unique.length) return new Map();
+  const found = await Exercise.find({ _id: { $in: unique }, ...visibleTo(userId) })
+    .select('name category type restSeconds recommendedSets')
+    .lean();
+  const map = new Map(found.map((e) => [e._id.toString(), { name: e.name, category: e.category, type: e.type, restSeconds: e.restSeconds ?? 60, recommendedSets: e.recommendedSets ?? 3 }]));
+  const missing = unique.find((id) => !map.has(id));
+  if (missing && !lenient) throw new ApiError(404, 'NOT_FOUND', `Exercise ${missing} not found`);
+  return map;
+}
+
 /** Number of exercises per category, used for the category grid. */
 export async function categorySummary(userId: string) {
   const counts = await Exercise.aggregate<{ _id: string; count: number }>([

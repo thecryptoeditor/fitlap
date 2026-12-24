@@ -17,12 +17,14 @@ Working right now:
 - home dashboard – weight card with trend graph, weekly activity, daily goals, recent workouts
 - exercise library – ~60 exercises, search, filter by muscle / equipment / difficulty / type, sorting, favourites
 - light / dark mode and a few accent colours to pick from
+- workouts – plans and templates (create, edit, duplicate, delete), live sessions with sets / reps / weight, "previous" column, rest timer and autosave, finish / discard, logging a past workout, editing or deleting history, repeating a past workout, saving a workout as a template
+- workout history – date, exercises, sets, reps, volume and duration, grouped by month
+- personal records are detected automatically when a workout is finished (heaviest weight, most reps, best volume, estimated 1RM). A first-ever lift is a baseline, not a PR
+- weight tracking – log in kg or lbs with a date and note, edit / delete entries, history with change per entry, BMI, progress to target, average weekly change, and 7D / 30D / 3M / 6M / 1Y / custom range graphs
 
 Still to do:
 
-- workouts: create, run a live session, history, templates
-- weight log with dates and 7d / 30d / 3m / 6m / 1y graphs
-- analytics, personal records, goals, calendar
+- analytics, personal records screen, goals, calendar
 - TestFlight build
 
 ## Running it locally
@@ -49,7 +51,7 @@ Seed and run:
 
 ```bash
 npm run seed            # exercise library
-npm run seed -- --demo  # optional demo account: demo@fitness.app / Demo1234
+npm run seed -- --demo  # optional demo account: demo@fitness.app / Demo1234 (weight history, 2 plans, 8 workouts)
 npm run dev             # http://localhost:4000/api/v1
 ```
 
@@ -97,6 +99,24 @@ GET    /exercises/categories
 GET    /exercises/:id       (POST / PATCH / DELETE for your own custom exercises)
 GET    /favourites          POST /favourites          DELETE /favourites/:exerciseId
 GET    /dashboard           ?tzOffset=<minutes>
+
+GET    /weights             ?page, limit              (newest first, with change since previous entry)
+GET    /weights/stats       ?range=7d|30d|3m|6m|1y|all|custom, from, to, tzOffset
+GET    /weights/:id         POST /weights             PATCH /weights/:id      DELETE /weights/:id
+
+GET    /workouts            ?template=true|false      (plans and templates)
+GET    /workouts/:id        POST /workouts            PATCH /workouts/:id     DELETE /workouts/:id
+POST   /workouts/:id/duplicate
+
+GET    /sessions            ?status, from, to, exercise, page, limit   (history, newest first)
+GET    /sessions/active     (the in-progress workout, or null)
+GET    /sessions/:id        (includes PRs it set and last-time sets per exercise)
+POST   /sessions            { workoutId? | name, exercises? }  starts a live workout (one at a time, else 409 SESSION_IN_PROGRESS)
+                            { status: "completed", startedAt, durationSeconds, ... }  logs a past workout
+PATCH  /sessions/:id        DELETE /sessions/:id
+POST   /sessions/:id/complete   drops unticked sets, detects PRs, returns { session, newRecords }
+POST   /sessions/:id/repeat     starts a new live workout with the same exercises and sets
+POST   /sessions/:id/template   saves it as a workout template
 ```
 
 Weights are always stored in kg. The app converts to lbs for display if you choose that unit.

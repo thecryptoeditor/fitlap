@@ -16,6 +16,13 @@ import { ChangePasswordScreen } from '../screens/profile/ChangePasswordScreen';
 import { DeleteAccountScreen } from '../screens/profile/DeleteAccountScreen';
 import { EditProfileScreen } from '../screens/profile/EditProfileScreen';
 import { PreferencesScreen } from '../screens/profile/PreferencesScreen';
+import { WeightEntryScreen } from '../screens/progress/WeightEntryScreen';
+import { WeightHistoryScreen } from '../screens/progress/WeightHistoryScreen';
+import { ExercisePickerScreen } from '../screens/workout/ExercisePickerScreen';
+import { SessionDetailScreen } from '../screens/workout/SessionDetailScreen';
+import { SessionScreen } from '../screens/workout/SessionScreen';
+import { WorkoutEditorScreen } from '../screens/workout/WorkoutEditorScreen';
+import { WorkoutHistoryScreen } from '../screens/workout/WorkoutHistoryScreen';
 import { useTheme } from '../theme/ThemeProvider';
 import { MainTabs } from './MainTabs';
 import type { RootStackParamList } from './types';
@@ -76,6 +83,13 @@ export function RootNavigator() {
             <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} options={{ title: 'Change Password' }} />
             <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} options={{ title: 'Delete Account' }} />
             <Stack.Screen name="ExerciseFilters" component={ExerciseFiltersScreen} options={{ presentation: 'modal', title: 'Filter & Sort' }} />
+            <Stack.Screen name="WorkoutEditor" component={WorkoutEditorScreen} options={({ route }) => ({ title: route.params?.id ? 'Edit Workout' : 'New Workout' })} />
+            <Stack.Screen name="ExercisePicker" component={ExercisePickerScreen} options={{ presentation: 'modal', title: 'Add Exercises' }} />
+            <Stack.Screen name="Session" component={SessionScreen} options={{ title: 'Workout', gestureEnabled: false }} />
+            <Stack.Screen name="SessionDetail" component={SessionDetailScreen} options={{ title: 'Workout' }} />
+            <Stack.Screen name="WorkoutHistory" component={WorkoutHistoryScreen} options={{ title: 'History' }} />
+            <Stack.Screen name="WeightEntry" component={WeightEntryScreen} options={({ route }) => ({ presentation: 'modal', title: route.params?.id ? 'Edit Weight' : 'Log Weight' })} />
+            <Stack.Screen name="WeightHistory" component={WeightHistoryScreen} options={{ title: 'Weight History' }} />
           </Stack.Group>
         )}
       </Stack.Navigator>
