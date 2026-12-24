@@ -155,6 +155,7 @@ export function ExerciseDetailScreen({ route, navigation }: RootScreenProps<'Exe
       )}
 
       {ex.videoUrl && <Button title="Watch demonstration" icon="play" variant="secondary" onPress={() => Linking.openURL(ex.videoUrl!)} />}
+      <Button title="Your progress" icon="trending-up" variant="secondary" onPress={() => navigation.navigate('ExerciseProgress', { id: ex.id, name: ex.name })} />
     </Screen>
   );
 }

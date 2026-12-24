@@ -378,3 +378,185 @@ export type UpdateSessionInput = Partial<{
   startedAt: string;
   durationSeconds: number;
 }>;
+
+/* ───────────── Analytics ───────────── */
+
+export const ANALYTICS_RANGES = ['4w', '12w', '6m', '1y', 'all'] as const;
+export type AnalyticsRange = (typeof ANALYTICS_RANGES)[number];
+
+export interface Streaks {
+  activeDays: number;
+  longestDayStreak: number;
+  currentDayStreak: number;
+  longestWeekStreak: number;
+  currentWeekStreak: number;
+}
+
+export interface PeriodBucket {
+  label: string;
+  workouts: number;
+  durationSeconds: number;
+  volumeKg: number;
+  sets: number;
+}
+
+export interface WorkoutAnalytics {
+  range: AnalyticsRange;
+  from: string;
+  totals: Totals;
+  averages: { workoutsPerWeek: number; workoutsPerMonth: number; durationSecondsPerWorkout: number; volumeKgPerWorkout: number };
+  consistency: Streaks & { weeks: number; activeWeeks: number; percent: number; weeklyGoal: number; weeksMeetingGoal: number };
+  weeks: (PeriodBucket & { weekStart: string })[];
+  months: (PeriodBucket & { month: string })[];
+  muscleGroups: { category: ExerciseCategory; sets: number; sessions: number; percent: number }[];
+  weekdays: { label: string; workouts: number }[];
+}
+
+export interface PerformedExercise {
+  exerciseId: string;
+  name: string;
+  category: ExerciseCategory;
+  type: ExerciseType;
+  sessions: number;
+  sets: number;
+  lastPerformedAt: string;
+  maxWeightKg: number | null;
+}
+
+export interface BestValue {
+  value: number;
+  weightKg: number | null;
+  reps: number | null;
+  achievedAt: string;
+}
+
+export interface ExerciseProgress {
+  exerciseId: string;
+  name: string | null;
+  category: ExerciseCategory | null;
+  type: ExerciseType;
+  range: AnalyticsRange;
+  points: {
+    sessionId: string;
+    sessionName: string;
+    date: string;
+    sets: number;
+    reps: number;
+    maxReps: number;
+    maxWeightKg: number | null;
+    estimated1rmKg: number | null;
+    volumeKg: number;
+    durationSeconds: number;
+    distanceKm: number;
+    bestSet: { reps: number; weightKg: number | null } | null;
+  }[];
+  summary: {
+    totalSessions: number;
+    sessionsInRange: number;
+    perWeek: number;
+    firstPerformedAt: string | null;
+    lastPerformedAt: string | null;
+    strengthChangePercent: number | null;
+    volumeChangePercent: number | null;
+  };
+  records: { maxWeight: BestValue | null; maxReps: BestValue | null; maxVolume: BestValue | null; estimated1rm: BestValue | null };
+}
+
+export interface PeriodChange {
+  fromKg: number;
+  toKg: number;
+  changeKg: number;
+  changePercent: number;
+}
+
+export interface WeightAnalytics {
+  weekly: { weekStart: string; label: string; averageKg: number | null; entries: number }[];
+  monthly: { month: string; label: string; averageKg: number | null; entries: number }[];
+  weekChange: PeriodChange | null;
+  monthChange: PeriodChange | null;
+  overall: { currentKg: number | null; startingKg: number | null; targetKg: number | null; changeKg: number | null; changePercent: number | null; progressPercent: number | null };
+}
+
+/* ───────────── Personal records ───────────── */
+
+export type RecordType = PersonalRecord['type'];
+
+export interface BestWorkout {
+  id: string;
+  name: string;
+  startedAt: string;
+  durationSeconds: number;
+  totalSets: number;
+  totalReps: number;
+  totalVolumeKg: number;
+}
+
+export interface RecordsOverview {
+  summary: Streaks & {
+    totalWorkouts: number;
+    totalVolumeKg: number;
+    totalDurationSeconds: number;
+    totalSets: number;
+    totalReps: number;
+    firstWorkoutAt: string | null;
+    personalRecords: number;
+  };
+  bestWorkouts: { mostVolume: BestWorkout | null; longest: BestWorkout | null; mostSets: BestWorkout | null };
+  exercises: {
+    exerciseId: string;
+    exerciseName: string;
+    category: ExerciseCategory | null;
+    type: ExerciseType | null;
+    lastAchievedAt: string;
+    records: Partial<Record<RecordType, BestValue>>;
+  }[];
+}
+
+/* ───────────── Goals ───────────── */
+
+export const GOAL_TYPES = ['target_weight', 'weekly_workouts', 'daily_activity', 'exercise_strength', 'exercise_reps'] as const;
+export type GoalType = (typeof GOAL_TYPES)[number];
+export type GoalStatus = 'active' | 'completed' | 'abandoned';
+
+export interface Goal {
+  id: string;
+  type: GoalType;
+  title: string;
+  exerciseId: string | null;
+  exerciseName: string | null;
+  startValue: number | null;
+  targetValue: number;
+  unit: string;
+  deadline: string | null;
+  status: GoalStatus;
+  completedAt: string | null;
+  recurring: boolean;
+  createdAt: string;
+  currentValue: number | null;
+  progressPercent: number | null;
+  achieved: boolean;
+  /** Recent weeks (weekly goals) or days (daily goals). */
+  history?: { label: string; start: string; value: number; achieved: boolean }[];
+}
+
+export interface GoalInput {
+  type: GoalType;
+  title?: string;
+  exercise?: string;
+  targetValue: number;
+  deadline?: string | null;
+}
+
+export type GoalUpdate = Partial<{ title: string; targetValue: number; deadline: string | null; status: GoalStatus }>;
+
+/* ───────────── Calendar ───────────── */
+
+export interface CalendarMonth {
+  month: string; // YYYY-MM
+  days: {
+    date: string; // YYYY-MM-DD
+    workouts: { id: string; name: string; startedAt: string; durationSeconds: number; totalSets: number; totalVolumeKg: number; categories: ExerciseCategory[] }[];
+  }[];
+  summary: { workouts: number; workoutDays: number; restDays: number; durationSeconds: number; weeklyGoal: number };
+  weeks: { weekStart: string; workouts: number }[];
+}

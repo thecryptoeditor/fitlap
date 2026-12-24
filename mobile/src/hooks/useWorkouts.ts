@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { sessionApi, workoutApi } from '../services/api';
 import type { StartSessionInput, UpdateSessionInput, WorkoutInput, WorkoutSession } from '../types/api';
+import { WORKOUT_DERIVED_KEYS } from './useProgress';
 import { qk } from './queryKeys';
 
 /* ───────────── Workout plans & templates ───────────── */
@@ -63,6 +64,7 @@ function useSessionCacheSync() {
         qc.invalidateQueries({ queryKey: qk.sessionsAll }),
         qc.invalidateQueries({ queryKey: qk.dashboard }),
         qc.invalidateQueries({ queryKey: qk.workoutsAll }),
+        ...WORKOUT_DERIVED_KEYS.map((queryKey) => qc.invalidateQueries({ queryKey })),
       ]),
   };
 }

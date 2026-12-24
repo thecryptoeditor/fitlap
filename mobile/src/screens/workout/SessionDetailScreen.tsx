@@ -10,22 +10,9 @@ import { useDeleteSession, useRepeatSession, useSaveSessionAsTemplate, useSessio
 import type { RootScreenProps } from '../../navigation/types';
 import { errorMessage } from '../../services/api/client';
 import { useTheme } from '../../theme/ThemeProvider';
-import type { PersonalRecord, WeightUnit } from '../../types/api';
 import { alertIfSessionActive } from './activeSessionAlert';
-import { formatDuration, formatVolume, formatWeight, longDate } from '../../utils/format';
-
-const RECORD_LABEL: Record<PersonalRecord['type'], string> = {
-  max_weight: 'Heaviest weight',
-  max_reps: 'Most reps',
-  max_volume: 'Best volume',
-  estimated_1rm: 'Est. 1-rep max',
-};
-
-export function recordValue(r: PersonalRecord, unit: WeightUnit): string {
-  if (r.type === 'max_reps') return `${r.value} reps`;
-  if (r.type === 'max_volume') return formatVolume(r.value, unit);
-  return formatWeight(r.value, unit);
-}
+import { formatDuration, formatVolume, longDate } from '../../utils/format';
+import { RECORD_LABEL, recordValue } from '../../utils/records';
 
 export function SessionDetailScreen({ navigation, route }: RootScreenProps<'SessionDetail'>) {
   const { colors } = useTheme();
@@ -126,11 +113,11 @@ export function SessionDetailScreen({ navigation, route }: RootScreenProps<'Sess
                   </AppText>
                   <AppText variant="caption" color="textSecondary">
                     {RECORD_LABEL[r.type]}
-                    {r.previousValue != null ? ` · was ${recordValue({ ...r, value: r.previousValue }, unit)}` : ''}
+                    {r.previousValue != null ? ` · was ${recordValue(r.type, r.previousValue, unit)}` : ''}
                   </AppText>
                 </View>
                 <AppText variant="subhead" weight="800" color="warning">
-                  {recordValue(r, unit)}
+                  {recordValue(r.type, r.value, unit)}
                 </AppText>
               </View>
             ))}
