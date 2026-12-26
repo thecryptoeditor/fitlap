@@ -40,7 +40,8 @@ export function Button({ title, onPress, variant = 'primary', size = 'lg', icon,
     height: HEIGHT[size],
     borderRadius: radius.lg,
     paddingHorizontal: size === 'sm' ? 14 : 20,
-    alignSelf: fullWidth ? 'stretch' : 'flex-start',
+    // Compact buttons sit centred (empty states, error screens); pass style={{ alignSelf: 'flex-start' }} to override.
+    alignSelf: fullWidth ? 'stretch' : 'center',
     overflow: 'hidden',
     opacity: inactive ? 0.55 : 1,
     backgroundColor:
