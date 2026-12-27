@@ -16,7 +16,17 @@ function resolveApiUrl(): string {
   throw new Error('EXPO_PUBLIC_API_URL is not set. Copy mobile/.env.example to mobile/.env and set it.');
 }
 
+const apiUrl = resolveApiUrl();
+
 export const env = {
-  apiUrl: resolveApiUrl(),
+  apiUrl,
+  /** Scheme + host of the API, e.g. http://192.168.1.35:4000. Uploaded files are served from here. */
+  apiOrigin: apiUrl.match(/^https?:\/\/[^/]+/)?.[0] ?? apiUrl,
   requestTimeoutMs: 15_000,
 };
+
+/** Turns a server path like /uploads/avatars/x.jpg into a full URL on the API host. */
+export function mediaUrl(pathOrUrl: string | null | undefined): string | null {
+  if (!pathOrUrl) return null;
+  return pathOrUrl.startsWith('/') ? `${env.apiOrigin}${pathOrUrl}` : pathOrUrl;
+}

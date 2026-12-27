@@ -8,7 +8,9 @@ export const UPLOAD_ROOT = path.resolve(__dirname, '../../uploads');
 const ALLOWED = new Map([
   ['image/jpeg', '.jpg'],
   ['image/png', '.png'],
+  ['image/jpg', '.jpg'],
   ['image/heic', '.heic'],
+  ['image/heif', '.heif'],
   ['image/webp', '.webp'],
 ]);
 
@@ -21,6 +23,6 @@ export const avatarUpload = multer({
   limits: { fileSize: 5 * 1024 * 1024, files: 1 },
   fileFilter: (_req, file, cb) => {
     if (ALLOWED.has(file.mimetype)) cb(null, true);
-    else cb(ApiError.badRequest('Only JPEG, PNG, HEIC or WebP images are allowed'));
+    else cb(ApiError.badRequest('Only JPEG, PNG, HEIC, HEIF or WebP images are allowed'));
   },
 });

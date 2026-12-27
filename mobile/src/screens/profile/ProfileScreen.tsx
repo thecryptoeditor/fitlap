@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useMe, useRemoveAvatar, useUploadAvatar } from '../../hooks/useProfile';
 import type { TabScreenProps } from '../../navigation/types';
 import { errorMessage } from '../../services/api/client';
+import { prepareAvatar } from '../../utils/avatarImage';
 import { ACCENTS } from '../../theme/colors';
 import { useThemeContext } from '../../theme/ThemeProvider';
 import { formatWeight, label } from '../../utils/format';
@@ -27,10 +28,14 @@ export function ProfileScreen({ navigation }: TabScreenProps<'ProfileTab'>) {
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.8 });
     if (result.canceled || !result.assets[0]) return;
     const asset = result.assets[0];
-    upload.mutate(
-      { uri: asset.uri, mimeType: asset.mimeType, fileName: asset.fileName },
-      { onSuccess: () => toast('Profile photo updated'), onError: (e) => toast(errorMessage(e), 'error') },
-    );
+    let file;
+    try {
+      file = await prepareAvatar(asset.uri, asset.width, asset.height);
+    } catch {
+      toast("Couldn't read that photo. Try a different one.", 'error');
+      return;
+    }
+    upload.mutate(file, { onSuccess: () => toast('Profile photo updated'), onError: (e) => toast(errorMessage(e), 'error') });
   };
 
   const changePhoto = () => {
