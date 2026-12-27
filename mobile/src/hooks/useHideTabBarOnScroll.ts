@@ -4,11 +4,11 @@ import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 
 /** How far (pt) you scroll in one direction before the tab bar hides or comes back. */
 const THRESHOLD = 12;
-/** Near the top the tab bar always shows. */
-const TOP_ZONE = 24;
+/** Near the top or the bottom of the content the tab bar always shows. */
+const EDGE_ZONE = 24;
 
 /**
- * Hides the tab bar while scrolling down and shows it again when scrolling up or back at the top.
+ * Hides the tab bar while scrolling down and shows it again when scrolling up, or at the top or bottom.
  * Does nothing on screens that aren't tabs (stack screens, modals), so it's safe in shared components.
  */
 export function useHideTabBarOnScroll() {
@@ -40,13 +40,13 @@ export function useHideTabBarOnScroll() {
       const y = contentOffset.y;
       const dy = y - lastY.current;
       lastY.current = y;
-      if (y <= TOP_ZONE) {
+      const atTop = y <= EDGE_ZONE;
+      const atBottom = y + layoutMeasurement.height >= contentSize.height - EDGE_ZONE;
+      if (atTop || atBottom) {
         travel.current = 0;
         setHidden(false);
         return;
       }
-      // Ignore the rubber-band bounce past the end of the list.
-      if (y + layoutMeasurement.height >= contentSize.height) return;
       // Distance moved in the current direction; resets when the direction flips.
       travel.current = Math.sign(dy) === Math.sign(travel.current) ? travel.current + dy : dy;
       if (travel.current > THRESHOLD) setHidden(true);
