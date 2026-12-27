@@ -2,13 +2,13 @@ import { NavigationContext } from '@react-navigation/native';
 import { useCallback, useContext, useEffect, useRef } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 
-/** How far (pt) you scroll in one direction before the tab bar hides or comes back. */
+/** How far (pt) you scroll in one direction before the tab bar hides. */
 const THRESHOLD = 12;
 /** Near the top or the bottom of the content the tab bar always shows. */
 const EDGE_ZONE = 24;
 
 /**
- * Hides the tab bar while scrolling down and shows it again when scrolling up, or at the top or bottom.
+ * Hides the tab bar while scrolling in either direction and shows it again at the top or bottom.
  * Does nothing on screens that aren't tabs (stack screens, modals), so it's safe in shared components.
  */
 export function useHideTabBarOnScroll() {
@@ -49,8 +49,8 @@ export function useHideTabBarOnScroll() {
       }
       // Distance moved in the current direction; resets when the direction flips.
       travel.current = Math.sign(dy) === Math.sign(travel.current) ? travel.current + dy : dy;
-      if (travel.current > THRESHOLD) setHidden(true);
-      else if (travel.current < -THRESHOLD) setHidden(false);
+      // Scrolling either way through the middle hides it; it only shows at the top or bottom.
+      if (Math.abs(travel.current) > THRESHOLD) setHidden(true);
     },
     [isTab, setHidden],
   );
