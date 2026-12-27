@@ -1,6 +1,5 @@
 import fs from 'fs/promises';
 import path from 'path';
-import { env } from '../../config/env';
 import { UPLOAD_ROOT } from '../../middleware/upload';
 import {
   FavouriteExercise,
@@ -64,7 +63,8 @@ export async function setAvatar(userId: string, file: Express.Multer.File | unde
   if (!file) throw ApiError.badRequest('Attach an image in the "avatar" field');
   const user = await getUserDoc(userId);
   const previous = localAvatarPath(user.avatarUrl);
-  user.avatarUrl = `${env.PUBLIC_BASE_URL}/uploads/avatars/${file.filename}`;
+  // Stored as a path; the app adds the host it already uses for the API, so it works from any device.
+  user.avatarUrl = `/uploads/avatars/${file.filename}`;
   await user.save();
   await removeFile(previous);
   return serializeUser(user);

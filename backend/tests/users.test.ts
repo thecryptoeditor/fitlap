@@ -46,13 +46,26 @@ describe('user profile', () => {
     const up = await api().post('/api/v1/users/me/avatar').set(auth(u.accessToken)).attach('avatar', png, { filename: 'a.png', contentType: 'image/png' });
     expect(up.status).toBe(200);
     const url: string = up.body.data.avatarUrl;
-    expect(url).toMatch(/\/uploads\/avatars\/.+\.png$/);
+    // A path, not a full URL: the app adds whichever host it reaches the API on.
+    expect(url).toMatch(/^\/uploads\/avatars\/.+\.png$/);
     const file = path.resolve(__dirname, '../uploads/avatars', path.basename(url));
     expect(fs.existsSync(file)).toBe(true);
+    const served = await api().get(url);
+    expect(served.status).toBe(200);
+    expect(served.headers['content-type']).toBe('image/png');
 
     const del = await api().delete('/api/v1/users/me/avatar').set(auth(u.accessToken));
     expect(del.body.data.avatarUrl).toBeNull();
     expect(fs.existsSync(file)).toBe(false);
+  });
+
+  it('accepts HEIF photos and rejects other file types', async () => {
+    const u = await registerUser();
+    const heif = await api().post('/api/v1/users/me/avatar').set(auth(u.accessToken)).attach('avatar', Buffer.from('fake'), { filename: 'a.heif', contentType: 'image/heif' });
+    expect(heif.status).toBe(200);
+    await api().delete('/api/v1/users/me/avatar').set(auth(u.accessToken));
+    const pdf = await api().post('/api/v1/users/me/avatar').set(auth(u.accessToken)).attach('avatar', Buffer.from('fake'), { filename: 'a.pdf', contentType: 'application/pdf' });
+    expect(pdf.status).toBe(400);
   });
 
   it('deletes the account with password confirmation', async () => {
