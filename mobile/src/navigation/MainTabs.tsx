@@ -1,8 +1,6 @@
-import { Ionicons } from '@expo/vector-icons';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createNativeBottomTabNavigator, type NativeBottomTabIcon } from '@react-navigation/bottom-tabs/unstable';
 import * as Haptics from 'expo-haptics';
 import React from 'react';
-import { StyleSheet } from 'react-native';
 import { ExerciseLibraryScreen } from '../screens/exercises/ExerciseLibraryScreen';
 import { HomeScreen } from '../screens/home/HomeScreen';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
@@ -11,16 +9,36 @@ import { WorkoutScreen } from '../screens/workout/WorkoutScreen';
 import { useTheme } from '../theme/ThemeProvider';
 import type { TabParamList } from './types';
 
-const Tab = createBottomTabNavigator<TabParamList>();
+const Tab = createNativeBottomTabNavigator<TabParamList>();
 
-const ICONS: Record<keyof TabParamList, [keyof typeof Ionicons.glyphMap, keyof typeof Ionicons.glyphMap]> = {
-  HomeTab: ['home', 'home-outline'],
-  ExercisesTab: ['barbell', 'barbell-outline'],
-  WorkoutTab: ['fitness', 'fitness-outline'],
-  ProgressTab: ['stats-chart', 'stats-chart-outline'],
-  ProfileTab: ['person', 'person-outline'],
+/** SF Symbols for each tab: [selected, unselected]. */
+const ICONS: Record<keyof TabParamList, [NativeBottomTabIcon, NativeBottomTabIcon]> = {
+  HomeTab: [
+    { type: 'sfSymbol', name: 'house.fill' },
+    { type: 'sfSymbol', name: 'house' },
+  ],
+  ExercisesTab: [
+    { type: 'sfSymbol', name: 'dumbbell.fill' },
+    { type: 'sfSymbol', name: 'dumbbell' },
+  ],
+  WorkoutTab: [
+    { type: 'sfSymbol', name: 'figure.strengthtraining.traditional' },
+    { type: 'sfSymbol', name: 'figure.strengthtraining.traditional' },
+  ],
+  ProgressTab: [
+    { type: 'sfSymbol', name: 'chart.bar.fill' },
+    { type: 'sfSymbol', name: 'chart.bar' },
+  ],
+  ProfileTab: [
+    { type: 'sfSymbol', name: 'person.crop.circle.fill' },
+    { type: 'sfSymbol', name: 'person.crop.circle' },
+  ],
 };
 
+/**
+ * Uses the system tab bar (UITabBarController). On iOS 26 that's the floating Liquid Glass bar,
+ * which shrinks while you scroll down; older iOS versions get the classic translucent bar.
+ */
 export function MainTabs() {
   const { colors } = useTheme();
   return (
@@ -29,9 +47,10 @@ export function MainTabs() {
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textTertiary,
-        tabBarLabelStyle: styles.label,
-        tabBarStyle: { backgroundColor: colors.tabBar, borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth },
-        tabBarIcon: ({ focused, color, size }) => <Ionicons name={ICONS[route.name][focused ? 0 : 1]} size={size} color={color} />,
+        tabBarIcon: ({ focused }) => ICONS[route.name][focused ? 0 : 1],
+        tabBarMinimizeBehavior: 'onScrollDown',
+        // Our screens already pad for the safe area and the tab bar themselves.
+        overrideScrollViewContentInsetAdjustmentBehavior: false,
       })}
       screenListeners={{ tabPress: () => void Haptics.selectionAsync() }}
     >
@@ -43,5 +62,3 @@ export function MainTabs() {
     </Tab.Navigator>
   );
 }
-
-const styles = StyleSheet.create({ label: { fontSize: 11, fontWeight: '600' } });
