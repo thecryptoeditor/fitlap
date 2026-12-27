@@ -6,6 +6,7 @@ import { CategoryTile } from '../../components/exercise/CategoryTile';
 import { ExerciseCard } from '../../components/exercise/ExerciseCard';
 import { AppText, Chip, EmptyState, ErrorState, Skeleton, useToast } from '../../components/ui';
 import { useExerciseFilters } from '../../context/ExerciseFiltersContext';
+import { useHideTabBarOnScroll } from '../../hooks/useHideTabBarOnScroll';
 import { useDebounce } from '../../hooks/useDebounce';
 import { useCategories, useExerciseList, useToggleFavourite } from '../../hooks/useExercises';
 import type { TabScreenProps } from '../../navigation/types';
@@ -17,6 +18,7 @@ import type { ExerciseCategory, ExerciseSummary } from '../../types/api';
 export function ExerciseLibraryScreen({ navigation }: TabScreenProps<'ExercisesTab'>) {
   const { colors, radius, typography } = useTheme();
   const insets = useSafeAreaInsets();
+  const hideTabBarOnScroll = useHideTabBarOnScroll();
   const toast = useToast();
   const { filters, setFilters, activeCount } = useExerciseFilters();
   const [search, setSearch] = useState('');
@@ -191,6 +193,8 @@ export function ExerciseLibraryScreen({ navigation }: TabScreenProps<'ExercisesT
       removeClippedSubviews
       onEndReached={() => list.hasNextPage && !list.isFetchingNextPage && list.fetchNextPage()}
       onEndReachedThreshold={0.4}
+      onScroll={hideTabBarOnScroll}
+      scrollEventThrottle={16}
       ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator style={styles.footerSpinner} color={colors.primary} /> : undefined}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"

@@ -22,7 +22,7 @@ export function OfflineBanner() {
   const { colors, shadows } = useTheme();
 
   return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.wrap, { paddingBottom: insets.bottom + 64 }]}>
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.wrap, { paddingBottom: insets.bottom + 76 }]}>
       {!online && (
         <Animated.View
           entering={FadeInDown.springify().damping(18)}
