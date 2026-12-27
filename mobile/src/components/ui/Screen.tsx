@@ -1,6 +1,7 @@
 import React from 'react';
 import { KeyboardAvoidingView, RefreshControl, ScrollView, StyleSheet, View, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useHideTabBarOnScroll } from '../../hooks/useHideTabBarOnScroll';
 import { useTheme } from '../../theme/ThemeProvider';
 import { AppText } from './AppText';
 
@@ -32,10 +33,19 @@ export function Screen({
   contentStyle,
   footer,
   children,
+  onScroll,
   ...rest
 }: ScreenProps) {
   const { colors, spacing } = useTheme();
   const insets = useSafeAreaInsets();
+  const tabBarOnScroll = useHideTabBarOnScroll();
+  const handleScroll: ScrollViewProps['onScroll'] =
+    tabBarOnScroll || onScroll
+      ? (e) => {
+          tabBarOnScroll?.(e);
+          onScroll?.(e);
+        }
+      : undefined;
 
   const header = title ? (
     <View style={styles.header}>
@@ -66,6 +76,8 @@ export function Screen({
       keyboardDismissMode="interactive"
       showsVerticalScrollIndicator={false}
       contentInsetAdjustmentBehavior="never"
+      onScroll={handleScroll}
+      scrollEventThrottle={16}
       refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} /> : undefined}
       {...rest}
     >
