@@ -3,15 +3,17 @@ import { rateLimit } from 'express-rate-limit';
 import { env } from '../../config/env';
 import { authenticate } from '../../middleware/auth';
 import { validate } from '../../middleware/validate';
+import { MongoRateLimitStore } from '../../utils/mongoRateLimitStore';
 import * as ctrl from './auth.controller';
 import * as s from './auth.schemas';
 
-// Brute-force protection on credential endpoints.
+// Brute-force protection on credential endpoints. Counts live in MongoDB so they hold across Lambda instances.
 const credentialLimiter = rateLimit({
   windowMs: 15 * 60_000,
   limit: env.isTest ? 1000 : 20,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
+  store: new MongoRateLimitStore('auth:'),
   message: { success: false, error: { code: 'RATE_LIMITED', message: 'Too many attempts, try again later' } },
 });
 

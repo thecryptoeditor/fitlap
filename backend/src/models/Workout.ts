@@ -1,4 +1,4 @@
-import { Schema, Types, model, type InferSchemaType } from 'mongoose';
+import { Schema, model, type InferSchemaType } from 'mongoose';
 
 /** Planned set inside a workout plan/template. */
 const plannedSetSchema = new Schema(
@@ -13,7 +13,7 @@ const plannedSetSchema = new Schema(
 
 const workoutExerciseSchema = new Schema(
   {
-    exercise: { type: Types.ObjectId, ref: 'Exercise', required: true },
+    exercise: { type: Schema.Types.ObjectId, ref: 'Exercise', required: true },
     sets: { type: [plannedSetSchema], default: [] },
     notes: { type: String, default: '', maxlength: 500 },
   },
@@ -23,7 +23,7 @@ const workoutExerciseSchema = new Schema(
 /** A user-defined workout (plan). `isTemplate` marks reusable templates. */
 const workoutSchema = new Schema(
   {
-    user: { type: Types.ObjectId, ref: 'User', required: true },
+    user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     name: { type: String, required: true, trim: true, maxlength: 100 },
     notes: { type: String, default: '', maxlength: 2000 },
     exercises: { type: [workoutExerciseSchema], default: [] },

@@ -1,6 +1,3 @@
-import fs from 'fs/promises';
-import path from 'path';
-import { UPLOAD_ROOT } from '../../middleware/upload';
 import {
   FavouriteExercise,
   Exercise,
@@ -48,31 +45,17 @@ export async function updateProfile(userId: string, input: ProfileUpdate) {
   return getProfile(userId);
 }
 
-function localAvatarPath(avatarUrl: string | null | undefined): string | null {
-  if (!avatarUrl) return null;
-  const marker = '/uploads/avatars/';
-  const idx = avatarUrl.indexOf(marker);
-  return idx === -1 ? null : path.join(UPLOAD_ROOT, 'avatars', path.basename(avatarUrl.slice(idx + marker.length)));
-}
-
-async function removeFile(filePath: string | null) {
-  if (filePath) await fs.rm(filePath, { force: true });
-}
-
+/**
+ * Photos are not stored anywhere yet, so a valid upload is accepted and the profile is
+ * returned unchanged. When storage is added, save the file here and set user.avatarUrl.
+ */
 export async function setAvatar(userId: string, file: Express.Multer.File | undefined) {
   if (!file) throw ApiError.badRequest('Attach an image in the "avatar" field');
-  const user = await getUserDoc(userId);
-  const previous = localAvatarPath(user.avatarUrl);
-  // Stored as a path; the app adds the host it already uses for the API, so it works from any device.
-  user.avatarUrl = `/uploads/avatars/${file.filename}`;
-  await user.save();
-  await removeFile(previous);
-  return serializeUser(user);
+  return serializeUser(await getUserDoc(userId));
 }
 
 export async function removeAvatar(userId: string) {
   const user = await getUserDoc(userId);
-  await removeFile(localAvatarPath(user.avatarUrl));
   user.avatarUrl = null;
   await user.save();
   return serializeUser(user);
@@ -95,6 +78,5 @@ export async function deleteAccount(userId: string, password: string) {
     PersonalRecord.deleteMany(owned),
     Exercise.deleteMany({ createdBy: user._id }),
   ]);
-  await removeFile(localAvatarPath(user.avatarUrl));
   await user.deleteOne();
 }

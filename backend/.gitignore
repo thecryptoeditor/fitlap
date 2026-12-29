@@ -5,3 +5,6 @@ uploads/*
 !uploads/.gitkeep
 coverage/
 .data/
+.amplify/
+amplify_outputs.json
+.npm/

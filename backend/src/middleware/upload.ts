@@ -1,25 +1,15 @@
-import crypto from 'crypto';
-import path from 'path';
 import multer from 'multer';
 import { ApiError } from '../utils/ApiError';
 
-export const UPLOAD_ROOT = path.resolve(__dirname, '../../uploads');
+const ALLOWED = new Set(['image/jpeg', 'image/png', 'image/jpg', 'image/heic', 'image/heif', 'image/webp']);
 
-const ALLOWED = new Map([
-  ['image/jpeg', '.jpg'],
-  ['image/png', '.png'],
-  ['image/jpg', '.jpg'],
-  ['image/heic', '.heic'],
-  ['image/heif', '.heif'],
-  ['image/webp', '.webp'],
-]);
-
-/** Profile photo uploads: single image, max 5 MB, random filename. */
+/**
+ * Profile photo uploads: single image, max 5 MB. The file is only checked, never saved.
+ * There is no file storage in the hosted setup (Lambda has no lasting disk and we skip S3),
+ * so the upload is validated and acknowledged, and the app keeps showing initials.
+ */
 export const avatarUpload = multer({
-  storage: multer.diskStorage({
-    destination: path.join(UPLOAD_ROOT, 'avatars'),
-    filename: (_req, file, cb) => cb(null, `${crypto.randomUUID()}${ALLOWED.get(file.mimetype) ?? ''}`),
-  }),
+  storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024, files: 1 },
   fileFilter: (_req, file, cb) => {
     if (ALLOWED.has(file.mimetype)) cb(null, true);

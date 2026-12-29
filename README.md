@@ -74,6 +74,10 @@ In `backend/.env`, set `JWT_ACCESS_SECRET` to any long random string. In `mobile
 
 Sign in with the demo account `demo@fitness.app` / `Demo1234` to see the app with sample workouts and weight history.
 
+## Put it online
+
+The backend runs on AWS Amplify with the data in MongoDB Atlas. [DEPLOY.md](DEPLOY.md) walks through it step by step.
+
 ## Built with
 
 React Native and Expo for the iPhone app, and Node.js, Express and MongoDB for the API.

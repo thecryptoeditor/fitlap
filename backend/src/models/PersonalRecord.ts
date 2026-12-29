@@ -1,4 +1,4 @@
-import { Schema, Types, model, type InferSchemaType } from 'mongoose';
+import { Schema, model, type InferSchemaType } from 'mongoose';
 import { RECORD_TYPES } from './enums';
 
 /**
@@ -7,15 +7,15 @@ import { RECORD_TYPES } from './enums';
  */
 const personalRecordSchema = new Schema(
   {
-    user: { type: Types.ObjectId, ref: 'User', required: true },
-    exercise: { type: Types.ObjectId, ref: 'Exercise', required: true },
+    user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    exercise: { type: Schema.Types.ObjectId, ref: 'Exercise', required: true },
     exerciseName: { type: String, required: true },
     type: { type: String, enum: RECORD_TYPES, required: true },
     value: { type: Number, required: true },
     weightKg: { type: Number, default: null },
     reps: { type: Number, default: null },
     previousValue: { type: Number, default: null },
-    session: { type: Types.ObjectId, ref: 'WorkoutSession', default: null },
+    session: { type: Schema.Types.ObjectId, ref: 'WorkoutSession', default: null },
     achievedAt: { type: Date, required: true },
   },
   { timestamps: true },
