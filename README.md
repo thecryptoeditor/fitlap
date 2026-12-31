@@ -5,7 +5,7 @@
 <h1 align="center">FitLap</h1>
 
 <p align="center">
-  A personal workout and body weight tracker for iPhone.<br/>
+  A personal workout and body weight tracker for iPhone and the web.<br/>
   Log your training, watch your numbers move, and see how far you've come.
 </p>
 
@@ -55,7 +55,7 @@ Your account and workouts are stored on your own server, not a third-party servi
 
 ## Run it locally
 
-You need Node 20+ and the Expo Go app on your iPhone.
+You need Node 20+. For the iPhone app you also need Expo Go on your phone.
 
 ```bash
 # Terminal 1: database
@@ -65,12 +65,16 @@ npm run db:local
 # Terminal 2: API with demo data
 cd backend && npm run seed -- --demo && npm run dev
 
-# Terminal 3: app
+# Terminal 3: iPhone app
 cd mobile && npm install && cp .env.example .env
 npx expo start                # scan the QR code with your iPhone camera
+
+# Terminal 4: web app
+cd web && npm install && cp .env.example .env
+npm run dev                   # open http://localhost:5173
 ```
 
-In `backend/.env`, set `JWT_ACCESS_SECRET` to any long random string. In `mobile/.env`, set `EXPO_PUBLIC_API_URL` to `http://<your-mac-ip>:4000/api/v1` so your phone can reach the API. You can find your Mac's IP with `ipconfig getifaddr en0`.
+In `backend/.env`, set `JWT_ACCESS_SECRET` to any long random string. In `mobile/.env`, set `EXPO_PUBLIC_API_URL` to `http://<your-mac-ip>:4000/api/v1` so your phone can reach the API. You can find your Mac's IP with `ipconfig getifaddr en0`. The web app's `web/.env` already points at `http://localhost:4000/api/v1`.
 
 Sign in with the demo account `demo@fitness.app` / `Demo1234` to see the app with sample workouts and weight history.
 
@@ -80,4 +84,4 @@ The backend runs on AWS Amplify with the data in MongoDB Atlas. [DEPLOY.md](DEPL
 
 ## Built with
 
-React Native and Expo for the iPhone app, and Node.js, Express and MongoDB for the API.
+React Native and Expo for the iPhone app, React and Vite for the web app, and Node.js, Express and MongoDB for the API.
