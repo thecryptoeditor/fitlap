@@ -12,7 +12,7 @@ export async function updateMe(req: Request, res: Response) {
 }
 
 export async function uploadAvatar(req: Request, res: Response) {
-  sendSuccess(res, await userService.setAvatar(currentUserId(req), req.file));
+  sendSuccess(res, await userService.setAvatar(currentUserId(req), req.file), 200, { message: 'Image uploaded successfully' });
 }
 
 export async function deleteAvatar(req: Request, res: Response) {

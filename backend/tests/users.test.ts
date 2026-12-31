@@ -1,5 +1,3 @@
-import path from 'path';
-import fs from 'fs';
 import { api, auth, registerUser } from './helpers';
 
 describe('user profile', () => {
@@ -39,24 +37,22 @@ describe('user profile', () => {
     expect((await api().patch('/api/v1/users/me').set(auth(u.accessToken)).send({ heightCm: 10 })).status).toBe(422);
   });
 
-  it('uploads and removes an avatar', async () => {
+  it('accepts an avatar upload without storing it', async () => {
     const u = await registerUser();
     // 1x1 PNG
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
     const up = await api().post('/api/v1/users/me/avatar').set(auth(u.accessToken)).attach('avatar', png, { filename: 'a.png', contentType: 'image/png' });
     expect(up.status).toBe(200);
-    const url: string = up.body.data.avatarUrl;
-    // A path, not a full URL: the app adds whichever host it reaches the API on.
-    expect(url).toMatch(/^\/uploads\/avatars\/.+\.png$/);
-    const file = path.resolve(__dirname, '../uploads/avatars', path.basename(url));
-    expect(fs.existsSync(file)).toBe(true);
-    const served = await api().get(url);
-    expect(served.status).toBe(200);
-    expect(served.headers['content-type']).toBe('image/png');
+    expect(up.body.success).toBe(true);
+    expect(up.body.meta.message).toBe('Image uploaded successfully');
+    expect(up.body.data.avatarUrl).toBeNull();
+    expect((await api().get('/uploads/avatars/anything.png')).status).toBe(404);
+
+    const missing = await api().post('/api/v1/users/me/avatar').set(auth(u.accessToken));
+    expect(missing.status).toBe(400);
 
     const del = await api().delete('/api/v1/users/me/avatar').set(auth(u.accessToken));
     expect(del.body.data.avatarUrl).toBeNull();
-    expect(fs.existsSync(file)).toBe(false);
   });
 
   it('accepts HEIF photos and rejects other file types', async () => {

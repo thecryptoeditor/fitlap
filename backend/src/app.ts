@@ -5,7 +5,6 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import { env } from './config/env';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
-import { UPLOAD_ROOT } from './middleware/upload';
 import { apiRouter } from './routes';
 
 export function createApp() {
@@ -19,7 +18,6 @@ export function createApp() {
   app.use(express.json({ limit: '1mb' }));
   if (!env.isTest) app.use(morgan(env.isDev ? 'dev' : 'combined'));
 
-  app.use('/uploads', express.static(UPLOAD_ROOT, { maxAge: '7d', index: false }));
   app.use('/api/v1', apiRouter);
 
   app.use(notFoundHandler);

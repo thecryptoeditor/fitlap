@@ -7,3 +7,4 @@ export * from './WorkoutSession';
 export * from './WeightRecord';
 export * from './FitnessGoal';
 export * from './PersonalRecord';
+export * from './RateLimitHit';

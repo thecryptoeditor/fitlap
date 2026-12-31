@@ -1,4 +1,4 @@
-import { Schema, Types, model, type InferSchemaType } from 'mongoose';
+import { Schema, model, type InferSchemaType } from 'mongoose';
 import { EXERCISE_CATEGORIES, EXERCISE_TYPES, SESSION_STATUSES } from './enums';
 
 const performedSetSchema = new Schema(
@@ -15,7 +15,7 @@ const performedSetSchema = new Schema(
 
 const sessionExerciseSchema = new Schema(
   {
-    exercise: { type: Types.ObjectId, ref: 'Exercise', required: true },
+    exercise: { type: Schema.Types.ObjectId, ref: 'Exercise', required: true },
     // Snapshots keep history readable even if the exercise is later edited/removed.
     exerciseName: { type: String, required: true },
     category: { type: String, enum: EXERCISE_CATEGORIES, required: true },
@@ -29,8 +29,8 @@ const sessionExerciseSchema = new Schema(
 /** A performed workout (live session or completed history entry). */
 const workoutSessionSchema = new Schema(
   {
-    user: { type: Types.ObjectId, ref: 'User', required: true },
-    workout: { type: Types.ObjectId, ref: 'Workout', default: null },
+    user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    workout: { type: Schema.Types.ObjectId, ref: 'Workout', default: null },
     name: { type: String, required: true, trim: true, maxlength: 100 },
     status: { type: String, enum: SESSION_STATUSES, default: 'in_progress' },
     startedAt: { type: Date, required: true, default: () => new Date() },

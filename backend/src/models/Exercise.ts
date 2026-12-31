@@ -1,4 +1,4 @@
-import { Schema, Types, model, type InferSchemaType } from 'mongoose';
+import { Schema, model, type InferSchemaType } from 'mongoose';
 import { DIFFICULTIES, EQUIPMENT, EXERCISE_CATEGORIES, EXERCISE_TYPES } from './enums';
 
 const exerciseSchema = new Schema(
@@ -20,7 +20,7 @@ const exerciseSchema = new Schema(
     imageUrl: { type: String, default: null },
     videoUrl: { type: String, default: null },
     // Global library exercises have createdBy = null; user-created custom ones are private to the creator.
-    createdBy: { type: Types.ObjectId, ref: 'User', default: null, index: true },
+    createdBy: { type: Schema.Types.ObjectId, ref: 'User', default: null, index: true },
   },
   { timestamps: true },
 );

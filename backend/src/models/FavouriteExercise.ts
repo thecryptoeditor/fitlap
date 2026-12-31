@@ -1,10 +1,10 @@
-import { Schema, Types, model } from 'mongoose';
+import { Schema, model } from 'mongoose';
 
 /** A user's favourited exercise. `collections` holds names of custom collections it belongs to. */
 const favouriteExerciseSchema = new Schema(
   {
-    user: { type: Types.ObjectId, ref: 'User', required: true },
-    exercise: { type: Types.ObjectId, ref: 'Exercise', required: true },
+    user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    exercise: { type: Schema.Types.ObjectId, ref: 'Exercise', required: true },
     collections: { type: [String], default: [] },
   },
   { timestamps: true },

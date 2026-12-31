@@ -1,10 +1,10 @@
-import { Schema, Types, model, type InferSchemaType } from 'mongoose';
+import { Schema, model, type InferSchemaType } from 'mongoose';
 import { WEIGHT_UNITS } from './enums';
 
 /** A body-weight measurement. Always stored in kg; `unit` remembers what the user entered. */
 const weightRecordSchema = new Schema(
   {
-    user: { type: Types.ObjectId, ref: 'User', required: true },
+    user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     weightKg: { type: Number, required: true, min: 20, max: 500 },
     unit: { type: String, enum: WEIGHT_UNITS, default: 'kg' },
     recordedAt: { type: Date, required: true },
