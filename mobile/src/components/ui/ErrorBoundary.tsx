@@ -53,7 +53,7 @@ function CrashFallback({ error, onReset }: { error: Error; onReset: () => void }
         Something broke
       </AppText>
       <AppText variant="subhead" color="textSecondary" align="center" style={styles.message}>
-        PulseFit hit an unexpected problem. Your saved workouts and data are safe on the server.
+        fitlap hit an unexpected problem. Your saved workouts and data are safe on the server.
       </AppText>
       {__DEV__ && (
         <AppText variant="footnote" color="danger" align="center" style={styles.message}>

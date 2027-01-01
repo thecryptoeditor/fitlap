@@ -9,6 +9,8 @@ export interface ScreenProps extends Omit<ScrollViewProps, 'refreshControl'> {
   /** Large iOS-style title rendered at the top of the content. */
   title?: string;
   subtitle?: string;
+  /** Shown above the title, such as the logo on the sign-in screens. */
+  leading?: React.ReactNode;
   headerRight?: React.ReactNode;
   /** Set when the screen sits under a native stack header (no top safe-area padding needed). */
   underHeader?: boolean;
@@ -24,6 +26,7 @@ export interface ScreenProps extends Omit<ScrollViewProps, 'refreshControl'> {
 export function Screen({
   title,
   subtitle,
+  leading,
   headerRight,
   underHeader,
   refreshing = false,
@@ -50,6 +53,7 @@ export function Screen({
   const header = title ? (
     <View style={styles.header}>
       <View style={styles.headerText}>
+        {leading ? <View style={styles.leading}>{leading}</View> : null}
         <AppText variant="largeTitle">{title}</AppText>
         {subtitle && (
           <AppText variant="subhead" color="textSecondary">
@@ -110,5 +114,6 @@ export function Screen({
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 },
   headerText: { flex: 1, gap: 2 },
+  leading: { marginBottom: 14 },
   footer: { paddingHorizontal: 16, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
 });

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="mobile/assets/icon.png" width="96" alt="FitLap app icon" />
+  <img src="web/public/icon-512.png" width="96" alt="fitlap logo" />
 </p>
 
 <h1 align="center">FitLap</h1>
