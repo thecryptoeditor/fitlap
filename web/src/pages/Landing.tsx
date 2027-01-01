@@ -191,7 +191,7 @@ export function Landing() {
             </span>
             <h2 className="lsection__title">Built for the hour you spend under the bar.</h2>
           </div>
-          <div className="sheet cols-3">
+          <div className="lgrid cols-3">
             {FEATURES.map((f, i) => (
               <article key={f.title} className="feature">
                 <div className="cell__head">
@@ -229,7 +229,7 @@ export function Landing() {
             </span>
             <h2 className="lsection__title">Three steps. Then just show up.</h2>
           </div>
-          <div className="sheet cols-3">
+          <div className="lgrid cols-3">
             {[
               ['Set up', 'Tell fitlap your height, weight and what you are training for. It takes a minute.'],
               ['Plan or just start', 'Build a plan from the library, repeat last week, or start an empty workout and add as you go.'],
