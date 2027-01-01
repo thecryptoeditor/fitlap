@@ -47,6 +47,20 @@
 .segmented-wrap {
   max-width: 560px;
 }
+.tabs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.tabs-row > .segmented-wrap {
+  flex: 1;
+}
+@media (min-width: 761px) {
+  .phone-only {
+    display: none !important;
+  }
+}
 .panel {
   animation: screen-in 300ms var(--ease) backwards;
 }

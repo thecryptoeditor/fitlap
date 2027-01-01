@@ -30,21 +30,25 @@ export function Progress() {
   const panel = (PANELS.find((p) => p.value === raw)?.value ?? 'weight') as Panel;
   const unit = useUnit();
   const [adding, setAdding] = useState<'weight' | 'goal' | null>(null);
-  const action =
+  // Sits beside the tabs on wider screens and in the header on a phone, where the row is too tight.
+  const action = (className: string) =>
     panel === 'weight' ? (
-      <Button size="sm" icon="plus" onClick={() => setAdding('weight')}>
+      <Button size="sm" icon="plus" className={className} onClick={() => setAdding('weight')}>
         Log weight
       </Button>
     ) : panel === 'goals' ? (
-      <Button size="sm" icon="plus" onClick={() => setAdding('goal')}>
+      <Button size="sm" icon="plus" className={className} onClick={() => setAdding('goal')}>
         New goal
       </Button>
     ) : undefined;
 
   return (
-    <Screen title="Progress" subtitle={SUBTITLE[panel]} right={action}>
-      <div className="segmented-wrap">
-        <SegmentedControl label="Progress section" options={[...PANELS]} value={panel} onChange={(v) => setParams(v === 'weight' ? {} : { tab: v }, { replace: true })} />
+    <Screen title="Progress" subtitle={SUBTITLE[panel]} right={action('phone-only')}>
+      <div className="tabs-row">
+        <div className="segmented-wrap">
+          <SegmentedControl label="Progress section" options={[...PANELS]} value={panel} onChange={(v) => setParams(v === 'weight' ? {} : { tab: v }, { replace: true })} />
+        </div>
+        {action('hide-phone')}
       </div>
       <div key={panel} className="stack stack--lg panel">
         {panel === 'weight' && <WeightPanel />}
