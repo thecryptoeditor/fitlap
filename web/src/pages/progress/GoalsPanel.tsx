@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Goal, GoalType } from '../../api/types';
 import { GoalDialog } from '../../components/GoalDialog';
 import { Icon, type IconName } from '../../components/Icon';
-import { Badge, Button, Card, CardButton, EmptyState, ErrorState, ProgressBar, SegmentedControl, Skeleton } from '../../components/ui';
+import { Badge, Card, CardButton, EmptyState, ErrorState, ProgressBar, SegmentedControl, Skeleton } from '../../components/ui';
 import { useUnit } from '../../hooks/useProfile';
 import { useGoals } from '../../hooks/useProgress';
 import { deadlineText, GOAL_META, goalValue } from '../../utils/goals';
@@ -49,9 +49,6 @@ export function GoalsPanel() {
 
   return (
     <>
-      <Button block icon="plus" onClick={() => setEditing('new')}>
-        New goal
-      </Button>
       <SegmentedControl
         label="Status"
         value={status}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { WEIGHT_RANGES, type WeightRange, type WeightRecord } from '../../api/types';
 import { LineChart } from '../../components/charts/LineChart';
-import { Button, Card, EmptyState, ErrorState, ListGroup, ProgressRing, SectionHeader, SegmentedControl, Skeleton, StatCard } from '../../components/ui';
+import { Card, EmptyState, ErrorState, ListGroup, ProgressRing, SectionHeader, SegmentedControl, Skeleton, StatCard } from '../../components/ui';
 import { WeightDialog } from '../../components/WeightDialog';
 import { useUnit } from '../../hooks/useProfile';
 import { useWeightHistory, useWeightStats } from '../../hooks/useWeights';
@@ -22,10 +22,6 @@ export function WeightPanel() {
 
   return (
     <>
-      <Button block icon="plus" onClick={() => setEditing('new')}>
-        Log weight
-      </Button>
-
       {stats.isLoading ? (
         <Skeleton height={360} radius={20} />
       ) : !stats.data ? (

@@ -742,23 +742,121 @@
 
 /* ───────── Profile ───────── */
 
-.profile-hero {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  padding-top: 24px;
-  text-align: center;
+.profile-banner {
+  padding: 0;
+  overflow: hidden;
+  gap: 0;
 }
-.profile-hero .avatar {
-  margin-bottom: 8px;
+.profile-banner__cover {
+  height: 120px;
+  background:
+    radial-gradient(circle at 85% -20%, rgba(255, 255, 255, 0.28) 0 90px, transparent 91px),
+    radial-gradient(circle at 70% 140%, rgba(255, 255, 255, 0.16) 0 70px, transparent 71px),
+    var(--gradient);
 }
-.profile-hero__facts {
+.profile-banner__body {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 0 24px 20px;
+  margin-top: -40px;
+}
+.profile-banner__avatar {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--surface);
+  flex: none;
+}
+.profile-banner__info {
+  flex: 1;
+  min-width: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  justify-self: stretch;
-  margin-top: 16px;
-  padding-top: 16px;
+  gap: 4px;
+  padding-top: 52px;
+}
+.profile-banner__info .badges {
+  margin-top: 4px;
+}
+.profile-banner__edit {
+  flex: none;
+  margin-top: 56px;
+}
+.profile-banner__facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   border-top: 1px solid var(--border);
+}
+.profile-banner__facts > div {
+  padding: 16px 24px;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.profile-banner__facts > div + div {
+  border-left: 1px solid var(--border);
+}
+.profile-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+/* Phone: keep the mobile app's centred profile card. */
+@media (max-width: 760px) {
+  .profile-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .profile-banner {
+    padding: 24px 20px 20px;
+  }
+  .hide-phone,
+  .profile-banner__cover,
+  .profile-banner__edit,
+  .profile-banner__since,
+  .profile-banner__facts > .is-extra {
+    display: none;
+  }
+  .profile-banner__body {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 6px;
+    padding: 0;
+    margin: 0;
+  }
+  .profile-banner__avatar {
+    padding: 0;
+    margin-bottom: 8px;
+  }
+  .profile-banner__avatar .avatar {
+    width: 84px !important;
+    height: 84px !important;
+    font-size: 32px !important;
+  }
+  .profile-banner__info {
+    gap: 6px;
+    padding-top: 0;
+  }
+  .profile-banner__info .badges {
+    justify-content: center;
+    margin-top: 6px;
+  }
+  .profile-banner__facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 16px;
+    padding-top: 16px;
+  }
+  .profile-banner__facts > div {
+    padding: 0;
+    text-align: center;
+    border: 0 !important;
+  }
+  .profile-banner__facts .t-title3 {
+    font-size: 17px;
+    line-height: 22px;
+  }
 }
 .accents {
   display: grid;

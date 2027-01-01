@@ -1,5 +1,9 @@
+import { useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { ListGroup, ListRow, Screen, SegmentedControl } from '../../components/ui';
+import { GoalDialog } from '../../components/GoalDialog';
+import { WeightDialog } from '../../components/WeightDialog';
+import { useUnit } from '../../hooks/useProfile';
+import { Button, ListGroup, ListRow, Screen, SegmentedControl } from '../../components/ui';
 import { GoalsPanel } from './GoalsPanel';
 import { OverviewPanel } from './OverviewPanel';
 import { RecordsPanel } from './RecordsPanel';
@@ -24,9 +28,21 @@ export function Progress() {
   const [params, setParams] = useSearchParams();
   const raw = params.get('tab') === 'overview' ? 'analytics' : params.get('tab');
   const panel = (PANELS.find((p) => p.value === raw)?.value ?? 'weight') as Panel;
+  const unit = useUnit();
+  const [adding, setAdding] = useState<'weight' | 'goal' | null>(null);
+  const action =
+    panel === 'weight' ? (
+      <Button size="sm" icon="plus" onClick={() => setAdding('weight')}>
+        Log weight
+      </Button>
+    ) : panel === 'goals' ? (
+      <Button size="sm" icon="plus" onClick={() => setAdding('goal')}>
+        New goal
+      </Button>
+    ) : undefined;
 
   return (
-    <Screen title="Progress" subtitle={SUBTITLE[panel]}>
+    <Screen title="Progress" subtitle={SUBTITLE[panel]} right={action}>
       <div className="segmented-wrap">
         <SegmentedControl label="Progress section" options={[...PANELS]} value={panel} onChange={(v) => setParams(v === 'weight' ? {} : { tab: v }, { replace: true })} />
       </div>
@@ -42,6 +58,8 @@ export function Progress() {
         <ListRow icon="scale" title="Weight history" subtitle="Edit or delete weigh-ins" to="/app/progress/weight" />
         <ListRow icon="trophy" title="Achievements" subtitle="Every personal record you've set" to="/app/progress/achievements" />
       </ListGroup>
+      {adding === 'weight' && <WeightDialog unit={unit} record={null} onClose={() => setAdding(null)} />}
+      {adding === 'goal' && <GoalDialog goal={null} onClose={() => setAdding(null)} />}
     </Screen>
   );
 }
