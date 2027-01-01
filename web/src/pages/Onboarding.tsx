@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { errorMessage } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
-import { Wordmark } from '../components/AppShell';
+import { Brand } from '../components/Logo';
 import { ProfileFields, useProfileForm, type ProfileDraft } from '../components/ProfileForm';
 import { useToast } from '../components/Toast';
-import { Button } from '../components/ui';
+import { Button, Card, ProgressBar } from '../components/ui';
 import { useUpdateProfile, useUser } from '../hooks/useProfile';
 import { firstName } from '../utils/format';
 
@@ -36,7 +36,7 @@ export function Onboarding() {
       await update.mutateAsync(last ? { ...payload, onboardingCompleted: true } : payload);
       if (last) {
         toast(`You're all set, ${firstName(user.name)}.`);
-        navigate('/app', { replace: true });
+        void navigate('/app', { replace: true });
       } else setStep((s) => s + 1);
     } catch (e) {
       toast(errorMessage(e), 'error');
@@ -45,37 +45,33 @@ export function Onboarding() {
 
   return (
     <div className="onboard">
-      <header className="onboard__top">
-        <Wordmark />
+      <header className="row onboard__top">
+        <Brand />
+        <span className="grow" />
         <Button variant="ghost" size="sm" onClick={() => (step ? setStep((s) => s - 1) : void signOut())}>
           {step ? 'Back' : 'Sign out'}
         </Button>
       </header>
-      <div className="onboard__steps">
-        {STEPS.map((s, i) => (
-          <div key={s.title} className={`onboard__step${i === step ? ' is-on' : i < step ? ' is-done' : ''}`}>
-            <span className="label">{String(i + 1).padStart(2, '0')}</span>
-            <span>{s.title}</span>
-          </div>
-        ))}
-      </div>
       <main className="onboard__body" key={step}>
-        <span className="label">
-          <span className="signal">
-            Step {step + 1} of {STEPS.length} /{' '}
+        <div className="stack" style={{ gap: 8 }}>
+          <span className="t-footnote w6 c2">
+            Step {step + 1} of {STEPS.length}
           </span>
-          Welcome, {firstName(user.name)}
-        </span>
-        <h1 className="page-title">{current.title}</h1>
-        <p className="muted" style={{ fontSize: 17 }}>
-          {current.body}
-        </p>
-        <ProfileFields form={form} fields={current.fields} />
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <Button variant="primary" size="lg" arrow loading={update.isPending} onClick={() => void next()}>
+          <ProgressBar progress={((step + 1) / STEPS.length) * 100} height={6} label="Setup progress" />
+        </div>
+        <div className="stack" style={{ gap: 6 }}>
+          <p className="t-subhead c2">Welcome, {firstName(user.name)}</p>
+          <h1 className="t-large">{current.title}</h1>
+          <p className="t-body c2">{current.body}</p>
+        </div>
+        <Card>
+          <ProfileFields form={form} fields={current.fields} />
+        </Card>
+        <div className="stack">
+          <Button block loading={update.isPending} onClick={() => void next()}>
             {last ? 'Finish' : 'Continue'}
           </Button>
-          <Button variant="ghost" size="lg" disabled={update.isPending} onClick={() => void next(true)}>
+          <Button variant="ghost" size="md" block disabled={update.isPending} onClick={() => void next(true)}>
             Skip for now
           </Button>
         </div>

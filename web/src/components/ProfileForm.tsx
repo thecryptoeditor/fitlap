@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { DIFFICULTIES, FITNESS_GOALS, GENDERS, WORKOUT_TYPES, type Difficulty, type FitnessGoal, type Gender, type ProfileUpdate, type User, type WeightUnit, type WorkoutType } from '../api/types';
 import { kgToUnit, label, parseDecimal, round, unitToKg } from '../utils/format';
-import { Segmented, Select, TextField } from './ui';
+import { MultiOptionGroup, OptionGroup, SegmentedControl, Select, TextField } from './ui';
 
 export interface ProfileDraft {
   name: string;
@@ -126,8 +126,8 @@ export function ProfileFields({ form, fields }: { form: Form; fields: Key[] }) {
       {has('heightCm') && <TextField label="Height" inputMode="decimal" suffix="cm" value={v.heightCm} onChange={(x) => set('heightCm', x.target.value)} error={e.heightCm} />}
       {has('unit') && (
         <div className="field">
-          <span className="label">Weight unit</span>
-          <Segmented label="Weight unit" value={v.unit} onChange={(u) => set('unit', u)} options={[{ value: 'kg', label: 'Kilograms' }, { value: 'lbs', label: 'Pounds' }]} />
+          <span className="t-footnote w6 c2 field-label">Weight unit</span>
+          <SegmentedControl label="Weight unit" value={v.unit} onChange={(u) => set('unit', u)} options={[{ value: 'kg', label: 'Kilograms' }, { value: 'lbs', label: 'Pounds' }]} />
         </div>
       )}
       {(has('currentWeight') || has('targetWeight')) && (
@@ -137,26 +137,9 @@ export function ProfileFields({ form, fields }: { form: Form; fields: Key[] }) {
         </div>
       )}
       {has('fitnessLevel') && (
-        <div className="field">
-          <span className="label">Experience</span>
-          <Segmented label="Experience" value={v.fitnessLevel} onChange={(x) => set('fitnessLevel', x)} options={DIFFICULTIES.map((d) => ({ value: d, label: label(d) }))} />
-        </div>
+        <OptionGroup label="Experience" value={v.fitnessLevel} onChange={(x) => set('fitnessLevel', x)} options={DIFFICULTIES.map((d) => ({ value: d, label: label(d) }))} />
       )}
-      {has('fitnessGoals') && (
-        <div className="field">
-          <span className="label">What are you training for?</span>
-          <div className="chips">
-            {FITNESS_GOALS.map((g) => {
-              const on = v.fitnessGoals.includes(g);
-              return (
-                <button key={g} type="button" className="chip" aria-pressed={on} onClick={() => set('fitnessGoals', on ? v.fitnessGoals.filter((x) => x !== g) : [...v.fitnessGoals, g])}>
-                  {label(g)}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      {has('fitnessGoals') && <MultiOptionGroup label="What are you training for?" value={v.fitnessGoals} onChange={(x) => set('fitnessGoals', x)} options={FITNESS_GOALS.map((g) => ({ value: g, label: label(g) }))} />}
       {(has('preferredWorkoutType') || has('weeklyWorkoutGoal')) && (
         <div className="form-row">
           {has('preferredWorkoutType') && (

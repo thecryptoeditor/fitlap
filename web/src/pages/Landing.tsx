@@ -1,11 +1,44 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../auth/AuthContext';
-import { Wordmark } from '../components/AppShell';
 import { Icon, type IconName } from '../components/Icon';
-import { ButtonLink, IconButton } from '../components/ui';
+import { LogoMark } from '../components/Logo';
 import { useTheme } from '../theme';
 import { formatClock } from '../utils/format';
+import '../styles/landing.css';
+
+/*
+ * The landing page keeps its own look, separate from the app, so it has its own small
+ * button and wordmark pieces styled by landing.css.
+ */
+function Wordmark() {
+  return (
+    <span className="wordmark">
+      <span className="wordmark__mark">
+        <LogoMark size={20} />
+      </span>
+      fitlap
+    </span>
+  );
+}
+
+function ButtonLink({ to, variant, size, arrow, children }: { to: string; variant?: 'primary'; size?: 'sm' | 'lg'; arrow?: boolean; children: ReactNode }) {
+  const cls = ['btn', variant && `btn--${variant}`, size && `btn--${size}`].filter(Boolean).join(' ');
+  return (
+    <Link to={to} className={cls}>
+      {children}
+      {arrow && <Icon name="arrowRight" size={16} className="arrow" />}
+    </Link>
+  );
+}
+
+function IconButton({ icon, label, onClick }: { icon: IconName; label: string; onClick: () => void }) {
+  return (
+    <button type="button" className="icon-btn" aria-label={label} title={label} onClick={onClick}>
+      <Icon name={icon} />
+    </button>
+  );
+}
 
 /** A sample workout that plays on a loop in the hero, so visitors see the product at work. */
 const DEMO_SETS = [

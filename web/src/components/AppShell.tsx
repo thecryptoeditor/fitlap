@@ -1,145 +1,138 @@
-import { Suspense } from 'react';
-import { Link, NavLink, Outlet, ScrollRestoration } from 'react-router';
-import { useAuth } from '../auth/AuthContext';
-import { useDashboard } from '../hooks/useDashboard';
+import { Suspense, useEffect, useRef, useState } from 'react';
+import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router';
 import { useMe } from '../hooks/useProfile';
-import { useActiveSession } from '../hooks/useWorkouts';
 import { useNow } from '../hooks/useNow';
+import { useActiveSession } from '../hooks/useWorkouts';
 import { useTheme } from '../theme';
-import { formatClock, formatDuration, formatVolume, formatWeight } from '../utils/format';
+import { formatClock } from '../utils/format';
 import { Icon, type IconName } from './Icon';
-import { Avatar, IconButton, Loading } from './ui';
+import { Brand } from './Logo';
+import { Avatar, IconButton, LoadingState } from './ui';
 
-const NAV: { to: string; label: string; short: string; icon: IconName; end?: boolean }[] = [
-  { to: '/app', label: 'Today', short: 'Today', icon: 'home', end: true },
-  { to: '/app/train', label: 'Train', short: 'Train', icon: 'dumbbell' },
-  { to: '/app/library', label: 'Library', short: 'Library', icon: 'grid' },
-  { to: '/app/progress', label: 'Progress', short: 'Progress', icon: 'chart' },
-  { to: '/app/calendar', label: 'Calendar', short: 'Calendar', icon: 'calendar' },
-  { to: '/app/history', label: 'History', short: 'History', icon: 'list' },
+/** Same five tabs as the iPhone app. `match` lists the paths that light each tab up. */
+const TABS: { to: string; label: string; icon: IconName; match: (p: string) => boolean }[] = [
+  { to: '/app', label: 'Home', icon: 'home', match: (p) => p === '/app' || p === '/app/' },
+  { to: '/app/library', label: 'Exercises', icon: 'dumbbell', match: (p) => p.startsWith('/app/library') },
+  { to: '/app/train', label: 'Workout', icon: 'figure', match: (p) => /^\/app\/(train|session|history|calendar)/.test(p) },
+  { to: '/app/progress', label: 'Progress', icon: 'chart', match: (p) => p.startsWith('/app/progress') },
+  { to: '/app/profile', label: 'Profile', icon: 'personCircle', match: (p) => p.startsWith('/app/profile') },
 ];
 
-export function Wordmark() {
-  return (
-    <span className="wordmark">
-      <span className="wordmark__mark">
-        <Icon name="bolt" size={18} />
-      </span>
-      fitlap
-    </span>
-  );
+/**
+ * Hides the phone tab bar while scrolling down and brings it back when scrolling up
+ * or on reaching the bottom of the page, like the app does.
+ */
+function useTabBarHidden(pathname: string) {
+  const [hidden, setHidden] = useState(false);
+  const last = useRef(0);
+  useEffect(() => {
+    setHidden(false);
+    last.current = window.scrollY;
+  }, [pathname]);
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY;
+      const atBottom = window.innerHeight + y >= document.documentElement.scrollHeight - 24;
+      if (y < 40 || atBottom) setHidden(false);
+      else if (y > last.current + 6) setHidden(true);
+      else if (y < last.current - 6) setHidden(false);
+      last.current = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  return hidden;
 }
 
-/** Live stats scrolling across the top, like a race timing board. */
-function Ticker() {
-  const { data } = useDashboard();
-  const me = useMe().data;
-  if (!data || !me) return <div className="ticker" />;
-  const unit = data.user.unit;
-  const items: [string, string][] = [
-    ['This week', `${data.week.workouts}/${data.week.goal} workouts`],
-    ['Today', `${data.today.activeMinutes} active min`],
-    ['Week volume', formatVolume(data.week.volumeKg, unit)],
-    ['Week time', formatDuration(data.week.durationSeconds)],
-    ['All time', `${data.totals.workouts} workouts`],
-    ['Records', `${data.totals.personalRecords} PRs`],
-    ['Weight', formatWeight(data.weight.currentKg, unit)],
-    ['Lifted', formatVolume(data.totals.volumeKg, unit)],
-  ];
-  if (data.recentRecords[0]) items.push(['Latest PR', data.recentRecords[0].exerciseName]);
-  const row = items.map(([k, v], i) => (
-    <span key={i} className="ticker__item">
-      {k} <b>{v}</b>
-    </span>
-  ));
-  return (
-    <div className="ticker" aria-label="Your stats">
-      <div className="ticker__track">
-        {row}
-        <span aria-hidden style={{ display: 'contents' }}>
-          {row}
-        </span>
-      </div>
-    </div>
-  );
+function useElapsed(startedAt: string | undefined) {
+  const now = useNow(1000, !!startedAt);
+  return startedAt ? Math.max(0, Math.floor((now - new Date(startedAt).getTime()) / 1000)) : 0;
 }
 
-function LiveSession() {
+/** Sidebar card for a workout in progress. */
+function LiveCard() {
   const { data } = useActiveSession();
-  const now = useNow(1000, !!data);
+  const elapsed = useElapsed(data?.startedAt);
   if (!data) return null;
-  const elapsed = Math.max(0, Math.floor((now - new Date(data.startedAt).getTime()) / 1000));
   return (
-    <Link to={`/app/session/${data.id}`} className="side__live">
-      <span className="label">
-        <span className="dot dot--live" style={{ display: 'inline-block', background: 'currentColor', marginRight: 6 }} />
-        Live workout
+    <Link to={`/app/session/${data.id}`} className="live-card">
+      <span className="t-overline live-card__label">
+        <span className="live-dot" /> Workout in progress
       </span>
-      <span className="num" style={{ fontSize: 28 }}>
-        {formatClock(elapsed)}
-      </span>
-      <span style={{ fontWeight: 550 }}>{data.name}</span>
+      <span className="t-headline clip">{data.name}</span>
+      <span className="t-title2 tnum">{formatClock(elapsed)}</span>
+    </Link>
+  );
+}
+
+/** Floating pill above the phone tab bar for a workout in progress. */
+function LiveBar({ lifted }: { lifted: boolean }) {
+  const { data } = useActiveSession();
+  const { pathname } = useLocation();
+  const elapsed = useElapsed(data?.startedAt);
+  if (!data || pathname.startsWith('/app/session/')) return null;
+  return (
+    <Link to={`/app/session/${data.id}`} className={`live-bar${lifted ? '' : ' live-bar--low'}`}>
+      <span className="live-dot" />
+      <span className="t-subhead w7 clip live-bar__name">{data.name}</span>
+      <span className="t-subhead w7 tnum">{formatClock(elapsed)}</span>
+      <Icon name="playFill" size={16} />
     </Link>
   );
 }
 
 export function AppShell() {
-  const { signOut } = useAuth();
   const { resolved, toggle } = useTheme();
   const me = useMe().data!;
+  const { pathname } = useLocation();
+  const hidden = useTabBarHidden(pathname);
+  // The live workout screen has its own sticky footer, so the tab bar steps aside there.
+  const inSession = pathname.startsWith('/app/session/');
 
   return (
     <div className="shell">
       <aside className="side">
-        <div className="side__brand">
-          <Link to="/app">
-            <Wordmark />
-          </Link>
-        </div>
+        <Link to="/app" className="side__brand">
+          <Brand />
+        </Link>
         <nav className="side__nav" aria-label="Main">
-          {NAV.map((n, i) => (
-            <NavLink key={n.to} to={n.to} end={n.end}>
-              <span className="label">{String(i + 1).padStart(2, '0')}</span>
-              {n.label}
-            </NavLink>
+          {TABS.map((t) => (
+            <Link key={t.to} to={t.to} className="side__link" aria-current={t.match(pathname) ? 'page' : undefined}>
+              <Icon name={t.icon} size={22} strokeWidth={1.9} />
+              {t.label}
+            </Link>
           ))}
         </nav>
-        <LiveSession />
+        <LiveCard />
         <div className="side__foot">
           <Link to="/app/profile" className="side__user">
-            <Avatar name={me.name} size={32} />
-            <span>{me.name}</span>
+            <Avatar name={me.name} size={36} />
+            <span className="side__who">
+              <span className="t-subhead w6 clip">{me.name}</span>
+              <span className="t-caption c3 clip">{me.email}</span>
+            </span>
           </Link>
-          <IconButton icon={resolved === 'dark' ? 'sun' : 'moon'} label="Switch theme" onClick={toggle} />
-          <IconButton icon="logout" label="Sign out" onClick={() => void signOut()} />
+          <IconButton icon={resolved === 'dark' ? 'sun' : 'moon'} label="Switch theme" tone="soft" onClick={toggle} />
         </div>
       </aside>
 
-      <div className="main">
-        <div className="topbar">
-          <Link to="/app">
-            <Wordmark />
-          </Link>
-          <div style={{ display: 'flex', gap: 4 }}>
-            <IconButton icon={resolved === 'dark' ? 'sun' : 'moon'} label="Switch theme" onClick={toggle} />
-            <Link to="/app/profile" aria-label="Profile">
-              <Avatar name={me.name} size={34} />
-            </Link>
-          </div>
-        </div>
-        <Ticker />
-        <Suspense fallback={<Loading />}>
+      <main className="main">
+        <Suspense fallback={<LoadingState />}>
           <Outlet />
         </Suspense>
-      </div>
+      </main>
 
-      <nav className="bottom-nav" aria-label="Main">
-        {NAV.slice(0, 5).map((n) => (
-          <NavLink key={n.to} to={n.to} end={n.end}>
-            <Icon name={n.icon} size={20} />
-            {n.short}
-          </NavLink>
-        ))}
+      <LiveBar lifted={!hidden && !inSession} />
+      <nav className={`tabbar${hidden || inSession ? ' tabbar--hidden' : ''}`} aria-label="Main">
+        {TABS.map((t) => {
+          const on = t.match(pathname);
+          return (
+            <Link key={t.to} to={t.to} className="tabbar__item" aria-current={on ? 'page' : undefined}>
+              <Icon name={t.icon} size={24} strokeWidth={on ? 2.2 : 1.8} />
+              <span>{t.label}</span>
+            </Link>
+          );
+        })}
       </nav>
       <ScrollRestoration />
     </div>

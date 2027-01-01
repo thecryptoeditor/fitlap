@@ -1,162 +1,187 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { errorMessage } from '../../api/client';
-import type { Workout } from '../../api/types';
-import { SessionRow } from '../../components/SessionRow';
+import type { Workout, WorkoutSession } from '../../api/types';
+import { categoryIcon } from '../../components/exercise';
+import { Icon } from '../../components/Icon';
+import { SessionCard } from '../../components/SessionCard';
 import { useToast } from '../../components/Toast';
-import { Button, ButtonLink, Confirm, Empty, ErrorState, IconButton, Loading, PageHead } from '../../components/ui';
+import { ActionSheet, Badge, Button, ButtonLink, CardButton, Card, Confirm, EmptyState, ErrorState, IconLink, Screen, SectionHeader, SegmentedControl, Skeleton } from '../../components/ui';
 import { useNow } from '../../hooks/useNow';
 import { useUnit } from '../../hooks/useProfile';
 import { useStartWorkout } from '../../hooks/useStartWorkout';
 import { useActiveSession, useDeleteWorkout, useDuplicateWorkout, useSessionHistory, useWorkouts } from '../../hooks/useWorkouts';
-import { formatClock, label, relativeDay } from '../../utils/format';
+import { formatClock, relativeDay } from '../../utils/format';
 
-function ActiveBanner() {
-  const { data } = useActiveSession();
-  const now = useNow(1000, !!data);
-  if (!data) return null;
-  const done = data.exercises.reduce((n, e) => n + e.sets.filter((s) => s.completed).length, 0);
-  return (
-    <Link to={`/app/session/${data.id}`} className="live-banner">
-      <span className="label">
-        <span className="dot dot--live" style={{ display: 'inline-block', marginRight: 8, background: 'currentColor' }} />
-        Workout in progress
-      </span>
-      <span className="live-banner__clock num">{formatClock(Math.max(0, Math.floor((now - new Date(data.startedAt).getTime()) / 1000)))}</span>
-      <span className="live-banner__name">{data.name}</span>
-      <span className="label">
-        {data.exercises.length} exercises · {done} sets done · Resume →
-      </span>
-    </Link>
-  );
-}
-
-function PlanCard({ w, onStart, onDelete }: { w: Workout; onStart: () => void; onDelete: () => void }) {
-  const toast = useToast();
-  const duplicate = useDuplicateWorkout();
-  const navigate = useNavigate();
-  return (
-    <article className="cell plan-card">
-      <div className="cell__head">
-        <span className="label">{w.isTemplate ? 'Template' : 'Plan'}</span>
-        <div style={{ display: 'flex' }}>
-          <IconButton icon="edit" label={`Edit ${w.name}`} onClick={() => navigate(`/app/train/plans/${w.id}`)} />
-          <IconButton icon="copy" label={`Duplicate ${w.name}`} onClick={() => duplicate.mutate(w.id, { onSuccess: () => toast('Plan duplicated'), onError: (e) => toast(errorMessage(e), 'error') })} />
-          <IconButton icon="trash" label={`Delete ${w.name}`} onClick={onDelete} />
-        </div>
-      </div>
-      <div style={{ display: 'grid', gap: 6 }}>
-        <h3 className="plan-card__name">{w.name}</h3>
-        <span className="muted" style={{ fontSize: 14 }}>
-          {w.exerciseCount} exercises · {w.setCount} sets
-        </span>
-      </div>
-      <div className="chips">
-        {w.categories.slice(0, 4).map((c) => (
-          <span key={c} className="tag">
-            {label(c)}
-          </span>
-        ))}
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'auto', gap: 8 }}>
-        <span className="label">{w.lastPerformedAt ? `Last done ${relativeDay(w.lastPerformedAt)}` : 'Not done yet'}</span>
-        <Button size="sm" variant="primary" icon="play" onClick={onStart} disabled={!w.exerciseCount}>
-          Start
-        </Button>
-      </div>
-    </article>
-  );
-}
+type Filter = 'all' | 'workouts' | 'templates';
 
 export function Train() {
   const unit = useUnit();
   const toast = useToast();
+  const navigate = useNavigate();
   const start = useStartWorkout();
-  const workouts = useWorkouts();
-  const history = useSessionHistory(5);
+  const [filter, setFilter] = useState<Filter>('all');
+  const active = useActiveSession();
+  const workouts = useWorkouts(filter === 'all' ? undefined : filter === 'templates');
+  const history = useSessionHistory(3);
+  const duplicate = useDuplicateWorkout();
   const remove = useDeleteWorkout();
+  const [menu, setMenu] = useState<Workout | null>(null);
   const [deleting, setDeleting] = useState<Workout | null>(null);
   const recent = history.data?.pages[0]?.items ?? [];
 
   return (
-    <div className="page">
-      <PageHead
-        index="02"
-        kicker="Train"
-        title={<>Train<span className="signal">.</span></>}
-        actions={
-          <>
-            <ButtonLink to="/app/session/log" icon="clock">
-              Log past workout
-            </ButtonLink>
-            <ButtonLink to="/app/train/plans/new" icon="plus">
-              New plan
-            </ButtonLink>
-            <Button variant="primary" icon="play" loading={start.isPending} onClick={() => start.start()}>
-              Empty workout
-            </Button>
-          </>
-        }
-      />
-
-      <ActiveBanner />
-
-      <section className="section">
-        <div className="section__head">
-          <h2 className="section__title">Your plans</h2>
-          <span className="label">{workouts.data?.length ?? 0} saved</span>
-        </div>
-        {workouts.isLoading ? (
-          <Loading />
-        ) : !workouts.data ? (
-          <ErrorState error={workouts.error} onRetry={() => void workouts.refetch()} />
-        ) : workouts.data.length === 0 ? (
-          <Empty title="No plans yet" action={<ButtonLink to="/app/train/plans/new" variant="primary" icon="plus">Build a plan</ButtonLink>}>
-            Save the workouts you do often, then start them in one click.
-          </Empty>
+    <Screen
+      title="Workout"
+      subtitle="Plan, start and log your sessions"
+      right={
+        <>
+          <IconLink to="/app/calendar" icon="calendar" label="Workout calendar" size={40} />
+          <IconLink to="/app/train/plans/new" icon="addCircle" label="New workout plan" size={44} />
+        </>
+      }
+    >
+      <div className="train-actions">
+        {active.data ? (
+          <ActiveBanner session={active.data} />
         ) : (
-          <div className="sheet cols-3">
-            {workouts.data.map((w) => (
-              <PlanCard key={w.id} w={w} onStart={() => start.start({ workoutId: w.id })} onDelete={() => setDeleting(w)} />
-            ))}
-          </div>
+          <Button block icon="playFill" loading={start.isPending} onClick={() => start.start({ name: 'Quick Workout' })}>
+            Start empty workout
+          </Button>
         )}
-      </section>
+        <ButtonLink to="/app/session/log" variant="secondary" size="md" icon="edit" block>
+          Log a past workout
+        </ButtonLink>
+      </div>
 
-      <section className="section">
-        <div className="section__head">
-          <h2 className="section__title">Recently finished</h2>
-          <Link to="/app/history" className="label link">
-            Full history
-          </Link>
-        </div>
-        {recent.length ? (
-          <div className="rows">
-            {recent.map((s, i) => (
-              <SessionRow key={s.id} s={s} unit={unit} index={i} />
-            ))}
-          </div>
-        ) : (
-          <Empty title="Nothing finished yet">Finished workouts show up here.</Empty>
-        )}
-      </section>
+      <div className="split">
+        <section className="stack">
+          <SectionHeader title="My workouts" action="New" to="/app/train/plans/new" />
+          <SegmentedControl
+            label="Show"
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: 'all', label: 'All' },
+              { value: 'workouts', label: 'Workouts' },
+              { value: 'templates', label: 'Templates' },
+            ]}
+          />
+          {workouts.isLoading ? (
+            <>
+              <Skeleton height={96} radius={20} />
+              <Skeleton height={96} radius={20} />
+            </>
+          ) : workouts.error ? (
+            <Card>
+              <ErrorState compact error={workouts.error} onRetry={() => void workouts.refetch()} />
+            </Card>
+          ) : !workouts.data?.length ? (
+            <Card>
+              <EmptyState
+                compact
+                icon="list"
+                title={filter === 'templates' ? 'No templates yet' : 'No workouts yet'}
+                message={filter === 'templates' ? 'Save a plan as a template, or save a finished workout as one from its detail page.' : 'Build a routine once, then start it with one tap.'}
+                action={
+                  <ButtonLink to="/app/train/plans/new" size="md">
+                    Create workout
+                  </ButtonLink>
+                }
+              />
+            </Card>
+          ) : (
+            workouts.data.map((w) => <WorkoutCard key={w.id} workout={w} onOpen={() => setMenu(w)} onStart={() => start.start({ workoutId: w.id })} />)
+          )}
+        </section>
 
+        <section className="stack">
+          <SectionHeader title="History" action={recent.length ? 'See all' : undefined} to="/app/history" />
+          {history.isLoading ? (
+            <Skeleton height={120} radius={20} />
+          ) : recent.length === 0 ? (
+            <Card>
+              <EmptyState compact icon="clock" title="No history yet" message="Finished workouts appear here with sets, reps and volume." />
+            </Card>
+          ) : (
+            recent.map((s) => <SessionCard key={s.id} session={s} unit={unit} />)
+          )}
+        </section>
+      </div>
+
+      {menu && (
+        <ActionSheet
+          title={menu.name}
+          onClose={() => setMenu(null)}
+          actions={[
+            { label: 'Start workout', icon: 'playFill', onSelect: () => start.start({ workoutId: menu.id }) },
+            { label: 'Edit', icon: 'edit', onSelect: () => void navigate(`/app/train/plans/${menu.id}`) },
+            { label: 'Duplicate', icon: 'copy', onSelect: () => duplicate.mutate(menu.id, { onSuccess: () => toast('Workout duplicated'), onError: (e) => toast(errorMessage(e), 'error') }) },
+            { label: 'Delete', icon: 'trash', danger: true, onSelect: () => setDeleting(menu) },
+          ]}
+        />
+      )}
       {deleting && (
         <Confirm
           title={`Delete "${deleting.name}"?`}
-          message="Your workout history stays. Only this plan is removed."
-          confirmLabel="Delete plan"
+          message="Your workout history is kept; only this plan is removed."
+          confirmLabel="Delete"
           danger
           busy={remove.isPending}
           onClose={() => setDeleting(null)}
           onConfirm={() =>
             remove.mutate(deleting.id, {
-              onSuccess: () => (toast('Plan deleted', 'info'), setDeleting(null)),
+              onSuccess: () => (toast('Workout deleted', 'info'), setDeleting(null)),
               onError: (e) => toast(errorMessage(e), 'error'),
             })
           }
         />
       )}
+    </Screen>
+  );
+}
+
+function ActiveBanner({ session }: { session: WorkoutSession }) {
+  const now = useNow(1000);
+  const elapsed = Math.max(0, Math.floor((now - new Date(session.startedAt).getTime()) / 1000));
+  const done = session.exercises.reduce((n, e) => n + e.sets.filter((s) => s.completed).length, 0);
+  return (
+    <Link to={`/app/session/${session.id}`} className="active-banner" aria-label={`Resume ${session.name}`}>
+      <div className="grow">
+        <span className="t-overline active-banner__dim">Workout in progress</span>
+        <div className="t-title3 w8 clip">{session.name}</div>
+        <span className="t-footnote active-banner__dim">
+          {formatClock(elapsed)} · {session.exercises.length} exercises · {done} sets done
+        </span>
+      </div>
+      <span className="active-banner__play">
+        <Icon name="playFill" size={22} />
+      </span>
+    </Link>
+  );
+}
+
+function WorkoutCard({ workout: w, onOpen, onStart }: { workout: Workout; onOpen: () => void; onStart: () => void }) {
+  return (
+    <div className="workout-card">
+      <CardButton onClick={onOpen} label={`${w.name} options`} className="workout-card__main">
+        <span className="icon-chip icon-chip--lg icon-chip--primary">
+          <Icon name={w.categories[0] ? categoryIcon(w.categories[0]) : 'list'} size={22} strokeWidth={1.9} />
+        </span>
+        <span className="grow stack" style={{ gap: 2 }}>
+          <span className="row" style={{ gap: 8 }}>
+            <span className="t-headline clip">{w.name}</span>
+            {w.isTemplate && <Badge label="Template" tone="accent" />}
+          </span>
+          <span className="t-footnote c2 clip">{w.exercises.length ? w.exercises.map((e) => e.exercise.name).join(' · ') : 'No exercises yet'}</span>
+          <span className="t-caption c3">
+            {w.exerciseCount} exercises · {w.setCount} sets{w.lastPerformedAt ? ` · last ${relativeDay(w.lastPerformedAt).toLowerCase()}` : ''}
+          </span>
+        </span>
+      </CardButton>
+      <button type="button" className="workout-card__play" onClick={onStart} aria-label={`Start ${w.name}`} disabled={!w.exerciseCount}>
+        <Icon name="playFill" size={16} />
+      </button>
     </div>
   );
 }

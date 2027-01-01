@@ -1,88 +1,87 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { errorMessage } from '../../api/client';
-import { DIFFICULTIES, EQUIPMENT, EXERCISE_CATEGORIES, EXERCISE_TYPES, type Difficulty, type Equipment, type ExerciseCategory, type ExerciseFilters, type ExerciseSort, type ExerciseSummary, type ExerciseType } from '../../api/types';
-import { CategoryCode } from '../../components/exercise';
+import { DIFFICULTIES, EQUIPMENT, EXERCISE_CATEGORIES, EXERCISE_TYPES, type Difficulty, type Equipment, type ExerciseCategory, type ExerciseFilters, type ExerciseSort, type ExerciseType } from '../../api/types';
+import { CATEGORY_META, CategoryTile, ExerciseCard } from '../../components/exercise';
 import { Icon } from '../../components/Icon';
 import { useToast } from '../../components/Toast';
-import { Button, Empty, ErrorState, IconButton, Loading, PageHead, Select } from '../../components/ui';
+import { Button, Card, Chip, Dialog, EmptyState, ErrorState, LoadingState, MultiOptionGroup, OptionGroup, Screen, Skeleton } from '../../components/ui';
 import { useDebounce } from '../../hooks/useDebounce';
 import { useCategories, useExerciseList, useToggleFavourite } from '../../hooks/useExercises';
 import { label } from '../../utils/format';
 
-const list = <T extends string>(v: string | null, allowed: readonly T[]) => (v ? (v.split(',').filter((x) => allowed.includes(x as T)) as T[]) : undefined);
+const SORTS: { value: ExerciseSort; label: string }[] = [
+  { value: 'name', label: 'Name A to Z' },
+  { value: '-name', label: 'Name Z to A' },
+  { value: 'difficulty', label: 'Easiest first' },
+  { value: '-difficulty', label: 'Hardest first' },
+  { value: 'newest', label: 'Newest' },
+];
 
-/** Reads and writes the library filters in the URL, so back and refresh keep them. */
+const RECENT_KEY = 'fitlap.recentSearches';
+const readRecent = (): string[] => {
+  try {
+    return JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]') as string[];
+  } catch {
+    return [];
+  }
+};
+
+const csv = <T extends string>(v: string | null, allowed: readonly T[]) => (v ? (v.split(',').filter((x) => allowed.includes(x as T)) as T[]) : undefined);
+const join = (arr: string[] | undefined) => (arr?.length ? arr.join(',') : undefined);
+
+/** Library filters live in the URL, so back and refresh keep them. */
 function useUrlFilters() {
   const [params, setParams] = useSearchParams();
   const filters: ExerciseFilters = {
-    category: list<ExerciseCategory>(params.get('cat'), EXERCISE_CATEGORIES),
-    equipment: list<Equipment>(params.get('eq'), EQUIPMENT),
-    difficulty: list<Difficulty>(params.get('level'), DIFFICULTIES),
-    type: list<ExerciseType>(params.get('type'), EXERCISE_TYPES),
+    category: csv<ExerciseCategory>(params.get('cat'), EXERCISE_CATEGORIES),
+    equipment: csv<Equipment>(params.get('eq'), EQUIPMENT),
+    difficulty: csv<Difficulty>(params.get('level'), DIFFICULTIES),
+    type: csv<ExerciseType>(params.get('type'), EXERCISE_TYPES),
     favourites: params.get('fav') === '1' || undefined,
     sort: (params.get('sort') as ExerciseSort | null) ?? undefined,
   };
-  const update = (patch: Record<string, string | undefined>) =>
+  const set = (f: ExerciseFilters) =>
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
+        const patch: Record<string, string | undefined> = {
+          cat: join(f.category),
+          eq: join(f.equipment),
+          level: join(f.difficulty),
+          type: join(f.type),
+          fav: f.favourites ? '1' : undefined,
+          sort: f.sort && f.sort !== 'name' ? f.sort : undefined,
+        };
         for (const [k, v] of Object.entries(patch)) (v ? next.set(k, v) : next.delete(k));
         return next;
       },
       { replace: true },
     );
-  return { filters, search: params.get('q') ?? '', update };
-}
-
-function toggle<T extends string>(arr: T[] | undefined, v: T) {
-  const next = arr?.includes(v) ? arr.filter((x) => x !== v) : [...(arr ?? []), v];
-  return next.length ? next.join(',') : undefined;
-}
-
-export function ExerciseCard({ e, onFavourite }: { e: ExerciseSummary; onFavourite: () => void }) {
-  return (
-    <div className="ex-card">
-      <Link to={`/app/library/${e.id}`} className="ex-card__link" aria-label={e.name} />
-      <div className="cell__head">
-        <CategoryCode category={e.category} />
-        <IconButton
-          icon="heart"
-          label={e.isFavourite ? 'Remove from favourites' : 'Add to favourites'}
-          pressed={e.isFavourite}
-          onClick={onFavourite}
-          style={{ position: 'relative', zIndex: 1 }}
-        />
-      </div>
-      <div style={{ display: 'grid', gap: 4 }}>
-        <span className="label">{label(e.category)}</span>
-        <h3 className="ex-card__name">{e.name}</h3>
-        <span className="muted" style={{ fontSize: 14 }}>
-          {e.primaryMuscle}
-          {e.secondaryMuscles.length ? ` · ${e.secondaryMuscles.slice(0, 2).join(', ')}` : ''}
-        </span>
-      </div>
-      <div className="chips" style={{ marginTop: 'auto' }}>
-        <span className="tag">{label(e.difficulty)}</span>
-        <span className="tag">{label(e.equipment[0])}</span>
-        <span className="tag">
-          {e.recommendedSets} × {e.recommendedReps}
-        </span>
-        {e.isCustom && <span className="tag tag--signal">Custom</span>}
-      </div>
-    </div>
-  );
+  const setSearch = (q: string) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (q) next.set('q', q);
+        else next.delete('q');
+        return next;
+      },
+      { replace: true },
+    );
+  return { filters, set, search: params.get('q') ?? '', setSearch };
 }
 
 export function Library() {
   const toast = useToast();
-  const { filters, search, update } = useUrlFilters();
+  const { filters, set, search, setSearch } = useUrlFilters();
   const [text, setText] = useState(search);
-  const debounced = useDebounce(text.trim(), 300);
+  const [focused, setFocused] = useState(false);
+  const [recent, setRecent] = useState(readRecent);
   const [showFilters, setShowFilters] = useState(false);
+  const debounced = useDebounce(text.trim(), 300);
 
   useEffect(() => {
-    if (debounced !== search) update({ q: debounced || undefined });
+    if (debounced !== search) setSearch(debounced);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debounced]);
 
@@ -92,123 +91,157 @@ export function Library() {
   const fav = useToggleFavourite();
   const items = result.data?.pages.flatMap((p) => p.items) ?? [];
   const total = result.data?.pages[0]?.meta.total ?? 0;
-  const extra = (filters.equipment?.length ?? 0) + (filters.difficulty?.length ?? 0) + (filters.type?.length ?? 0) + (filters.favourites ? 1 : 0);
+  const activeCount = (filters.category?.length ?? 0) + (filters.equipment?.length ?? 0) + (filters.difficulty?.length ?? 0) + (filters.type?.length ?? 0) + (filters.sort && filters.sort !== 'name' ? 1 : 0);
 
-  // Load the next page when the end of the grid scrolls into view.
+  const remember = () => {
+    const q = text.trim();
+    if (q.length < 2) return;
+    const next = [q, ...recent.filter((r) => r.toLowerCase() !== q.toLowerCase())].slice(0, 6);
+    localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+    setRecent(next);
+  };
+
+  // Load the next page when the end of the list scrolls into view.
   const sentinel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = sentinel.current;
     if (!el) return;
-    const io = new IntersectionObserver((entries) => {
-      if (entries[0]?.isIntersecting && result.hasNextPage && !result.isFetchingNextPage) void result.fetchNextPage();
-    }, { rootMargin: '400px' });
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && result.hasNextPage && !result.isFetchingNextPage) void result.fetchNextPage();
+      },
+      { rootMargin: '400px' },
+    );
     io.observe(el);
     return () => io.disconnect();
   }, [result]);
 
-  const counts = new Map(categories.data?.map((c) => [c.category, c.count]));
+  const oneCategory = filters.category?.length === 1 ? filters.category[0] : null;
+  const clearAll = () => {
+    setText('');
+    setSearch('');
+    set({});
+  };
 
   return (
-    <div className="page">
-      <PageHead index="03" kicker="Library" title={<>Exercises<span className="signal">.</span></>} />
-
-      <div className="section" style={{ gap: 14 }}>
-        <div className="search">
-          <Icon name="search" />
-          <input type="search" placeholder="Search by name or muscle" value={text} onChange={(e) => setText(e.target.value)} aria-label="Search exercises" />
-          <Button variant={showFilters || extra ? 'primary' : 'default'} size="sm" icon="filter" onClick={() => setShowFilters((s) => !s)}>
-            Filters{extra ? ` · ${extra}` : ''}
-          </Button>
-        </div>
-        <div className="chips">
-          <button type="button" className="chip" aria-pressed={!filters.category?.length} onClick={() => update({ cat: undefined })}>
-            All
+    <Screen title="Exercises">
+      <div className="stack">
+        <div className="row" style={{ gap: 10 }}>
+          <label className="search-field grow">
+            <Icon name="search" size={18} />
+            <input
+              type="search"
+              placeholder="Search exercises or muscles"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setTimeout(() => setFocused(false), 150)}
+              onKeyDown={(e) => e.key === 'Enter' && remember()}
+              aria-label="Search exercises"
+            />
+            {text && (
+              <button type="button" className="search-clear" onClick={() => setText('')} aria-label="Clear search">
+                <Icon name="x" size={12} strokeWidth={3} />
+              </button>
+            )}
+          </label>
+          <button type="button" className={`filter-btn${activeCount ? ' is-on' : ''}`} onClick={() => setShowFilters(true)} aria-label={`Filters${activeCount ? `, ${activeCount} active` : ''}`}>
+            <Icon name="sliders" size={20} strokeWidth={2} />
+            {activeCount > 0 && <span className="filter-btn__count">{activeCount}</span>}
           </button>
-          {EXERCISE_CATEGORIES.map((c) => (
-            <button key={c} type="button" className="chip" aria-pressed={!!filters.category?.includes(c)} onClick={() => update({ cat: toggle(filters.category, c) })}>
-              {label(c)} <span className="count">{counts.get(c) ?? ''}</span>
-            </button>
-          ))}
         </div>
-
-        {showFilters && (
-          <div className="sheet cols-4 filters">
-            <div className="cell cell--tight">
-              <span className="label">Equipment</span>
-              <div className="chips">
-                {EQUIPMENT.map((x) => (
-                  <button key={x} type="button" className="chip" aria-pressed={!!filters.equipment?.includes(x)} onClick={() => update({ eq: toggle(filters.equipment, x) })}>
-                    {label(x)}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="cell cell--tight">
-              <span className="label">Difficulty</span>
-              <div className="chips">
-                {DIFFICULTIES.map((x) => (
-                  <button key={x} type="button" className="chip" aria-pressed={!!filters.difficulty?.includes(x)} onClick={() => update({ level: toggle(filters.difficulty, x) })}>
-                    {label(x)}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="cell cell--tight">
-              <span className="label">Type</span>
-              <div className="chips">
-                {EXERCISE_TYPES.map((x) => (
-                  <button key={x} type="button" className="chip" aria-pressed={!!filters.type?.includes(x)} onClick={() => update({ type: toggle(filters.type, x) })}>
-                    {label(x)}
-                  </button>
-                ))}
-              </div>
-              <button type="button" className="chip" aria-pressed={!!filters.favourites} onClick={() => update({ fav: filters.favourites ? undefined : '1' })}>
-                <Icon name="heart" size={13} /> Favourites only
+        {focused && !text && recent.length > 0 && (
+          <div className="stack" style={{ gap: 8 }}>
+            <div className="row" style={{ justifyContent: 'space-between' }}>
+              <span className="t-footnote w6 c2">Recent searches</span>
+              <button type="button" className="t-footnote c-primary" onMouseDown={(e) => e.preventDefault()} onClick={() => (localStorage.removeItem(RECENT_KEY), setRecent([]))}>
+                Clear
               </button>
             </div>
-            <div className="cell cell--tight">
-              <Select
-                label="Sort"
-                value={filters.sort ?? 'name'}
-                onChange={(e) => update({ sort: e.target.value === 'name' ? undefined : e.target.value })}
-                options={[
-                  { value: 'name', label: 'Name A to Z' },
-                  { value: '-name', label: 'Name Z to A' },
-                  { value: 'difficulty', label: 'Easiest first' },
-                  { value: '-difficulty', label: 'Hardest first' },
-                  { value: 'newest', label: 'Newest' },
-                ]}
-              />
-              <Button size="sm" variant="ghost" onClick={() => update({ eq: undefined, level: undefined, type: undefined, fav: undefined, sort: undefined })}>
-                Clear filters
-              </Button>
+            <div className="chip-wrap">
+              {recent.map((r) => (
+                <span key={r} onMouseDown={(e) => e.preventDefault()}>
+                  <Chip size="sm" icon="clock" label={r} onClick={() => setText(r)} />
+                </span>
+              ))}
             </div>
           </div>
         )}
       </div>
 
-      <section className="section">
-        <span className="label">
-          {result.isLoading ? 'Loading' : `${total} exercise${total === 1 ? '' : 's'}`}
-        </span>
-        {result.isLoading ? (
-          <Loading />
-        ) : !result.data ? (
-          <ErrorState error={result.error} onRetry={() => void result.refetch()} />
-        ) : items.length === 0 ? (
-          <Empty title="No exercises match" action={<Button size="sm" onClick={() => (setText(''), update({ q: undefined, cat: undefined, eq: undefined, level: undefined, type: undefined, fav: undefined }))}>Clear search and filters</Button>}>
-            Try a different search or loosen the filters.
-          </Empty>
-        ) : (
-          <div className="sheet cols-3">
-            {items.map((e) => (
-              <ExerciseCard key={e.id} e={e} onFavourite={() => fav.mutate({ id: e.id, isFavourite: !e.isFavourite }, { onError: (err) => toast(errorMessage(err), 'error') })} />
+      <div className="chip-scroll tiles">
+        {categories.isLoading
+          ? Array.from({ length: 5 }, (_, i) => <Skeleton key={i} width={128} height={104} radius={18} style={{ flex: 'none' }} />)
+          : categories.data?.map((c) => (
+              <CategoryTile key={c.category} category={c.category} count={c.count} selected={oneCategory === c.category} onClick={() => set({ ...filters, category: oneCategory === c.category ? undefined : [c.category] })} />
             ))}
-          </div>
-        )}
-        <div ref={sentinel} />
-        {result.isFetchingNextPage && <Loading />}
-      </section>
-    </div>
+      </div>
+
+      <div className="row" style={{ gap: 8 }}>
+        <Chip label="All" selected={!filters.favourites} onClick={() => set({ ...filters, favourites: undefined })} />
+        <Chip label="Favourites" icon="heart" selected={!!filters.favourites} onClick={() => set({ ...filters, favourites: true })} />
+        <span className="grow" />
+        <span className="t-footnote c2">{result.isLoading ? '' : `${total} exercise${total === 1 ? '' : 's'}`}</span>
+      </div>
+
+      {result.isLoading ? (
+        <LoadingState />
+      ) : !result.data ? (
+        <ErrorState error={result.error} onRetry={() => void result.refetch()} />
+      ) : items.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={filters.favourites ? 'heart' : 'search'}
+            title={filters.favourites ? 'No favourites yet' : 'No exercises found'}
+            message={filters.favourites ? 'Tap the heart on any exercise to save it here.' : 'Try a different search or clear your filters.'}
+            action={
+              !filters.favourites && (
+                <Button variant="secondary" size="md" onClick={clearAll}>
+                  Clear filters
+                </Button>
+              )
+            }
+          />
+        </Card>
+      ) : (
+        <div className="card-grid">
+          {items.map((e) => (
+            <ExerciseCard key={e.id} exercise={e} onToggleFavourite={() => fav.mutate({ id: e.id, isFavourite: !e.isFavourite }, { onError: (err) => toast(errorMessage(err), 'error') })} />
+          ))}
+        </div>
+      )}
+      <div ref={sentinel} />
+      {result.isFetchingNextPage && <LoadingState />}
+
+      {showFilters && <FiltersSheet value={filters} onApply={(f) => (set({ ...f, favourites: filters.favourites }), setShowFilters(false))} onClose={() => setShowFilters(false)} />}
+    </Screen>
+  );
+}
+
+/** Same options as the app's Filters screen. Changes apply when you press "Show results". */
+function FiltersSheet({ value, onApply, onClose }: { value: ExerciseFilters; onApply: (f: ExerciseFilters) => void; onClose: () => void }) {
+  const [draft, setDraft] = useState<ExerciseFilters>(value);
+  const update = (patch: Partial<ExerciseFilters>) => setDraft((d) => ({ ...d, ...patch }));
+  return (
+    <Dialog
+      title="Filters"
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="secondary" size="md" onClick={() => setDraft({})}>
+            Reset
+          </Button>
+          <Button size="md" onClick={() => onApply(draft)}>
+            Show results
+          </Button>
+        </>
+      }
+    >
+      <OptionGroup label="Sort by" options={SORTS} value={draft.sort ?? 'name'} onChange={(v) => update({ sort: v })} />
+      <MultiOptionGroup label="Muscle group" options={EXERCISE_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_META[c].label }))} value={draft.category ?? []} onChange={(v) => update({ category: v })} />
+      <MultiOptionGroup label="Difficulty" options={DIFFICULTIES.map((d) => ({ value: d, label: label(d) }))} value={draft.difficulty ?? []} onChange={(v) => update({ difficulty: v })} />
+      <MultiOptionGroup label="Exercise type" options={EXERCISE_TYPES.map((t) => ({ value: t, label: label(t) }))} value={draft.type ?? []} onChange={(v) => update({ type: v })} />
+      <MultiOptionGroup label="Equipment" options={EQUIPMENT.map((e) => ({ value: e, label: label(e) }))} value={draft.equipment ?? []} onChange={(v) => update({ equipment: v })} />
+    </Dialog>
   );
 }

@@ -1,116 +1,115 @@
 import { useState } from 'react';
 import { WEIGHT_RANGES, type WeightRange, type WeightRecord } from '../../api/types';
 import { LineChart } from '../../components/charts/LineChart';
-import { Button, Empty, ErrorState, Loading, Meter, Segmented, Stat } from '../../components/ui';
+import { Button, Card, EmptyState, ErrorState, ListGroup, ProgressRing, SectionHeader, SegmentedControl, Skeleton, StatCard } from '../../components/ui';
 import { WeightDialog } from '../../components/WeightDialog';
 import { useUnit } from '../../hooks/useProfile';
 import { useWeightHistory, useWeightStats } from '../../hooks/useWeights';
-import { formatWeight, formatWeightDelta, kgToUnit, label, longDate, round, shortDate, weightValue } from '../../utils/format';
+import { formatWeight, formatWeightDelta, kgToUnit, label, round, shortDate, weightValue } from '../../utils/format';
+import { WeightRow } from './WeightHistory';
 
 const RANGES = WEIGHT_RANGES.filter((r): r is Exclude<WeightRange, 'custom'> => r !== 'custom');
-const RANGE_LABEL: Record<string, string> = { '7d': '7 days', '30d': '30 days', '3m': '3 months', '6m': '6 months', '1y': '1 year', all: 'All' };
+const RANGE_LABEL: Record<string, string> = { '7d': '7D', '30d': '30D', '3m': '3M', '6m': '6M', '1y': '1Y', all: 'All' };
+const RANGE_LONG: Record<string, string> = { '7d': '7 days', '30d': '30 days', '3m': '3 months', '6m': '6 months', '1y': '1 year', all: 'all time' };
 
 export function WeightPanel() {
   const unit = useUnit();
   const [range, setRange] = useState<Exclude<WeightRange, 'custom'>>('3m');
   const [editing, setEditing] = useState<WeightRecord | null | 'new'>(null);
   const stats = useWeightStats(range);
-  const history = useWeightHistory(20);
-  const entries = history.data?.pages.flatMap((p) => p.items) ?? [];
+  const history = useWeightHistory(5);
+  const entries = history.data?.pages[0]?.items ?? [];
 
   return (
-    <div className="section" style={{ gap: 32 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-        <Segmented label="Range" value={range} onChange={setRange} options={RANGES.map((r) => ({ value: r, label: RANGE_LABEL[r] }))} />
-        <Button variant="primary" icon="plus" onClick={() => setEditing('new')}>
-          Log weight
-        </Button>
-      </div>
+    <>
+      <Button block icon="plus" onClick={() => setEditing('new')}>
+        Log weight
+      </Button>
 
       {stats.isLoading ? (
-        <Loading />
+        <Skeleton height={360} radius={20} />
       ) : !stats.data ? (
         <ErrorState error={stats.error} onRetry={() => void stats.refetch()} />
       ) : (
         (() => {
           const { summary: s, rangeStats: r, points } = stats.data;
           return (
-            <>
-              <section className="sheet cols-4">
-                <div className="cell">
-                  <Stat label="Current" value={weightValue(s.currentKg, unit)} unit={s.currentKg != null ? unit : undefined} sub={s.bmi ? `BMI ${s.bmi} · ${label(s.bmiCategory)}` : undefined} />
-                </div>
-                <div className="cell">
-                  <Stat label={`Change, ${RANGE_LABEL[range].toLowerCase()}`} value={r.changeKg != null ? formatWeightDelta(r.changeKg, unit).replace(` ${unit}`, '') : '—'} unit={r.changeKg != null ? unit : undefined} sub={r.avgWeeklyChangeKg != null ? `${formatWeightDelta(r.avgWeeklyChangeKg, unit)} a week` : undefined} />
-                </div>
-                <div className="cell">
-                  <Stat label="To go" value={s.toGoKg != null ? weightValue(Math.abs(s.toGoKg), unit) : '—'} unit={s.toGoKg != null ? unit : undefined} sub={s.targetKg != null ? `Target ${formatWeight(s.targetKg, unit)}` : 'No target set'} />
-                  {s.progressPercent != null && <Meter percent={s.progressPercent} label="Progress to target" />}
-                </div>
-                <div className="cell">
-                  <Stat label="Since start" value={s.totalChangeKg != null ? formatWeightDelta(s.totalChangeKg, unit).replace(` ${unit}`, '') : '—'} unit={s.totalChangeKg != null ? unit : undefined} sub={`${s.totalEntries} entries`} />
-                </div>
-              </section>
-              <section className="cell" style={{ border: '1px solid var(--rule)', padding: 24 }}>
-                <div className="cell__head">
-                  <span className="label">
-                    <span className="signal">01 / </span>Weight, {unit}
-                  </span>
-                  {r.minKg != null && r.maxKg != null && (
-                    <span className="label">
-                      Low {weightValue(r.minKg, unit)} · High {weightValue(r.maxKg, unit)} · Avg {weightValue(r.averageKg, unit)}
-                    </span>
+            <div className="split split--wide-left">
+              <Card className="stack" style={{ gap: 14 }}>
+                <div className="row">
+                  <div className="grow">
+                    <span className="t-overline">Current weight</span>
+                    <div className="weight-card__value">
+                      <span className="t-metric">{weightValue(s.currentKg, unit)}</span>
+                      {s.currentKg != null && <span className="t-headline c2">{unit}</span>}
+                    </div>
+                    {s.bmi != null && (
+                      <span className="t-caption c2">
+                        BMI {s.bmi} · {label(s.bmiCategory)}
+                      </span>
+                    )}
+                  </div>
+                  {s.progressPercent != null && (
+                    <ProgressRing progress={s.progressPercent} size={78} label="Progress to target">
+                      <span className="t-headline w8">{s.progressPercent}%</span>
+                    </ProgressRing>
                   )}
                 </div>
-                {points.length ? (
-                  <LineChart
-                    height={260}
-                    points={points.map((p) => ({ label: shortDate(p.date), value: round(kgToUnit(p.weightKg, unit), 1) }))}
-                    target={s.targetKg != null ? round(kgToUnit(s.targetKg, unit), 1) : null}
-                    format={(v) => `${round(v, 1)}`}
-                  />
-                ) : (
-                  <Empty title="No entries in this range">Log your weight to start the chart.</Empty>
+                <SegmentedControl label="Range" value={range} onChange={setRange} options={RANGES.map((x) => ({ value: x, label: RANGE_LABEL[x] }))} />
+                <LineChart
+                  height={230}
+                  points={points.map((p) => ({ label: shortDate(p.date), value: round(kgToUnit(p.weightKg, unit), 1) }))}
+                  target={s.targetKg != null ? round(kgToUnit(s.targetKg, unit), 1) : null}
+                  targetLabel={s.targetKg != null ? `Target ${weightValue(s.targetKg, unit)}` : undefined}
+                  format={(v) => `${round(v, 1)}`}
+                  emptyMessage="No entries in this range"
+                />
+                {r.minKg != null && r.maxKg != null && (
+                  <div className="summary-card summary-card--flat">
+                    <div>
+                      <div className="t-subhead w7">{weightValue(r.minKg, unit)}</div>
+                      <div className="t-caption c3">Lowest</div>
+                    </div>
+                    <div>
+                      <div className="t-subhead w7">{weightValue(r.averageKg, unit)}</div>
+                      <div className="t-caption c3">Average</div>
+                    </div>
+                    <div>
+                      <div className="t-subhead w7">{weightValue(r.maxKg, unit)}</div>
+                      <div className="t-caption c3">Highest</div>
+                    </div>
+                  </div>
                 )}
-              </section>
-            </>
+              </Card>
+              <div className="grid-2">
+                <StatCard icon={(r.changeKg ?? 0) <= 0 ? 'trendDown' : 'trendUp'} label="Change" value={r.changeKg != null ? formatWeightDelta(r.changeKg, unit).replace(` ${unit}`, '') : '—'} unit={r.changeKg != null ? unit : undefined} caption={RANGE_LONG[range]} tint={(r.changeKg ?? 0) <= 0 ? 'success' : 'warning'} />
+                <StatCard icon="calendar" label="Per week" value={r.avgWeeklyChangeKg != null ? formatWeightDelta(r.avgWeeklyChangeKg, unit).replace(` ${unit}`, '') : '—'} unit={r.avgWeeklyChangeKg != null ? unit : undefined} caption="Average change" tint="info" />
+                <StatCard icon="target" label="To go" value={s.toGoKg != null ? weightValue(Math.abs(s.toGoKg), unit) : '—'} unit={s.toGoKg != null ? unit : undefined} caption={s.targetKg != null ? `Target ${formatWeight(s.targetKg, unit)}` : 'No target set'} />
+                <StatCard icon="flag" label="Since start" value={s.totalChangeKg != null ? formatWeightDelta(s.totalChangeKg, unit).replace(` ${unit}`, '') : '—'} unit={s.totalChangeKg != null ? unit : undefined} caption={`${s.totalEntries} entries`} tint="accent" />
+              </div>
+            </div>
           );
         })()
       )}
 
-      <section className="section">
-        <h2 className="section__title">Entries</h2>
+      <section className="stack">
+        <SectionHeader title="Recent weigh-ins" action={entries.length ? 'See all' : undefined} to="/app/progress/weight" />
         {entries.length ? (
-          <div className="rows">
+          <ListGroup>
             {entries.map((w) => (
-              <button key={w.id} type="button" className="row" onClick={() => setEditing(w)}>
-                <span className="row__idx">
-                  <span className="dot" style={{ background: 'var(--ink-4)' }} />
-                </span>
-                <span style={{ display: 'grid', gap: 2, minWidth: 0 }}>
-                  <span className="row__title num">{formatWeight(w.weightKg, unit)}</span>
-                  <span className="row__meta">
-                    {longDate(w.recordedAt)}
-                    {w.note ? ` · ${w.note}` : ''}
-                  </span>
-                </span>
-                <span className={`num ${w.changeKg != null && w.changeKg < 0 ? 'ok' : ''}`}>{w.changeKg != null ? formatWeightDelta(w.changeKg, unit) : 'First'}</span>
-              </button>
+              <WeightRow key={w.id} w={w} unit={unit} onClick={() => setEditing(w)} />
             ))}
-          </div>
+          </ListGroup>
         ) : history.isLoading ? (
-          <Loading />
+          <Skeleton height={120} radius={16} />
         ) : (
-          <Empty title="No weigh-ins yet" action={<Button size="sm" icon="plus" onClick={() => setEditing('new')}>Log weight</Button>} />
-        )}
-        {history.hasNextPage && (
-          <Button variant="ghost" loading={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>
-            Show older entries
-          </Button>
+          <Card>
+            <EmptyState compact icon="scale" title="No weigh-ins yet" message="Log your weight to start the chart." />
+          </Card>
         )}
       </section>
 
       {editing && <WeightDialog unit={unit} record={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
-    </div>
+    </>
   );
 }

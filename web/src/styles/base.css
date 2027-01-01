@@ -7,18 +7,17 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
   margin: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--font-sans);
-  font-size: 15px;
-  line-height: 1.5;
-  font-feature-settings: 'ss01', 'cv11';
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.4;
   -webkit-font-smoothing: antialiased;
-  transition: background var(--slow) var(--ease), color var(--slow) var(--ease);
 }
 
 h1,
@@ -55,50 +54,125 @@ svg {
 }
 
 ::selection {
-  background: var(--signal);
-  color: var(--signal-ink);
+  background: var(--primary-soft);
 }
 
 :focus-visible {
-  outline: 2px solid var(--signal);
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
-.num {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
+/* Type scale, same names as the app's iOS scale. */
+.t-large {
+  font-family: var(--font-display);
+  font-size: 34px;
+  line-height: 41px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
 }
-
-.label {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-3);
+.t-title1 {
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
 }
-
-.display {
+.t-title2 {
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+}
+.t-title3 {
+  font-size: 20px;
+  line-height: 25px;
+  font-weight: 700;
+}
+.t-headline {
+  font-size: 17px;
+  line-height: 22px;
   font-weight: 600;
-  letter-spacing: -0.045em;
-  line-height: 0.92;
 }
-
-.muted {
-  color: var(--ink-3);
+.t-body {
+  font-size: 17px;
+  line-height: 22px;
 }
-
-.signal {
-  color: var(--signal);
+.t-callout {
+  font-size: 16px;
+  line-height: 21px;
 }
-
-.ok {
-  color: var(--ok);
+.t-subhead {
+  font-size: 15px;
+  line-height: 20px;
 }
-
-.danger {
+.t-footnote {
+  font-size: 13px;
+  line-height: 18px;
+}
+.t-caption {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+}
+.t-overline {
+  font-size: 11px;
+  line-height: 13px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.t-metric {
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.t-metric-sm {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+.w6 {
+  font-weight: 600;
+}
+.w7 {
+  font-weight: 700;
+}
+.w8 {
+  font-weight: 800;
+}
+.c2 {
+  color: var(--text-2);
+}
+.c3 {
+  color: var(--text-3);
+}
+.c-primary {
+  color: var(--primary);
+}
+.c-success {
+  color: var(--success);
+}
+.c-warning {
+  color: var(--warning);
+}
+.c-danger {
   color: var(--danger);
+}
+.clip {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.clamp2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .visually-hidden {

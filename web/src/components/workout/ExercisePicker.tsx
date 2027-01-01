@@ -3,12 +3,12 @@ import { EXERCISE_CATEGORIES, type ExerciseCategory, type ExerciseSummary } from
 import { useDebounce } from '../../hooks/useDebounce';
 import { useExerciseList } from '../../hooks/useExercises';
 import { label } from '../../utils/format';
-import { CategoryCode } from '../exercise';
+import { CATEGORY_META, ExerciseIllustration } from '../exercise';
 import { Icon } from '../Icon';
-import { Button, Dialog, Empty, Loading } from '../ui';
+import { Button, Chip, Dialog, EmptyState, LoadingState } from '../ui';
 
-/** Pick one or more exercises from the library. */
-export function ExercisePicker({ onPick, onClose }: { onPick: (list: ExerciseSummary[]) => void; onClose: () => void }) {
+/** Pick one or more exercises from the library (or exactly one with `single`). */
+export function ExercisePicker({ onPick, onClose, single }: { onPick: (list: ExerciseSummary[]) => void; onClose: () => void; single?: boolean }) {
   const [text, setText] = useState('');
   const [category, setCategory] = useState<ExerciseCategory | null>(null);
   const [picked, setPicked] = useState<Map<string, ExerciseSummary>>(new Map());
@@ -17,76 +17,72 @@ export function ExercisePicker({ onPick, onClose }: { onPick: (list: ExerciseSum
   const list = useExerciseList(filters);
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
 
-  const togglePick = (e: ExerciseSummary) =>
+  const choose = (e: ExerciseSummary) => {
+    if (single) return onPick([e]);
     setPicked((prev) => {
       const next = new Map(prev);
       if (next.has(e.id)) next.delete(e.id);
       else next.set(e.id, e);
       return next;
     });
+  };
 
   return (
     <Dialog
       wide
-      title="Add exercises"
+      title={single ? 'Choose exercise' : 'Add exercises'}
       onClose={onClose}
       footer={
-        <>
-          <span className="label" style={{ marginRight: 'auto', alignSelf: 'center' }}>
-            {picked.size} selected
-          </span>
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
+        single ? undefined : (
+          <Button size="md" block disabled={!picked.size} onClick={() => onPick([...picked.values()])}>
+            {picked.size ? `Add ${picked.size} exercise${picked.size === 1 ? '' : 's'}` : 'Select exercises'}
           </Button>
-          <Button variant="primary" disabled={!picked.size} onClick={() => onPick([...picked.values()])}>
-            Add {picked.size || ''} exercise{picked.size === 1 ? '' : 's'}
-          </Button>
-        </>
+        )
       }
     >
-      <div className="search">
-        <Icon name="search" />
+      <label className="search-field">
+        <Icon name="search" size={18} />
         <input type="search" placeholder="Search exercises" value={text} onChange={(e) => setText(e.target.value)} aria-label="Search exercises" />
-      </div>
-      <div className="chips">
-        <button type="button" className="chip" aria-pressed={!category} onClick={() => setCategory(null)}>
-          All
-        </button>
+      </label>
+      <div className="chip-scroll" style={{ margin: '0 -20px', padding: '0 20px' }}>
+        <Chip label="All" selected={!category} onClick={() => setCategory(null)} />
         {EXERCISE_CATEGORIES.map((c) => (
-          <button key={c} type="button" className="chip" aria-pressed={category === c} onClick={() => setCategory(category === c ? null : c)}>
-            {label(c)}
-          </button>
+          <Chip key={c} label={CATEGORY_META[c].label} selected={category === c} onClick={() => setCategory(category === c ? null : c)} />
         ))}
       </div>
       {list.isLoading ? (
-        <Loading />
+        <LoadingState />
       ) : items.length === 0 ? (
-        <Empty title="Nothing found">Try another search.</Empty>
+        <EmptyState compact icon="search" title="Nothing found" message="Try another search." />
       ) : (
-        <div className="rows">
+        <div className="list-group__box">
           {items.map((e) => {
             const on = picked.has(e.id);
             return (
-              <button key={e.id} type="button" className={`row pick-row${on ? ' is-on' : ''}`} aria-pressed={on} onClick={() => togglePick(e)}>
-                <CategoryCode category={e.category} size={34} />
-                <span style={{ display: 'grid', gap: 2, minWidth: 0 }}>
-                  <span className="row__title">{e.name}</span>
-                  <span className="row__meta">
-                    {e.primaryMuscle} · {label(e.equipment[0])} · {label(e.difficulty)}
+              <button key={e.id} type="button" className="list-row list-row--press" aria-pressed={on} onClick={() => choose(e)}>
+                <ExerciseIllustration category={e.category} imageUrl={e.imageUrl} size={40} radius={11} />
+                <span className="list-row__body">
+                  <span className="list-row__text">
+                    <span className="t-callout clip">{e.name}</span>
+                    <span className="t-caption c3 clip">
+                      {e.primaryMuscle} · {label(e.equipment[0])} · {label(e.difficulty)}
+                    </span>
                   </span>
-                </span>
-                <span className={`tick${on ? ' is-on' : ''}`} aria-hidden>
-                  <Icon name={on ? 'check' : 'plus'} size={16} strokeWidth={2.2} />
+                  {!single && (
+                    <span className={`pick-check${on ? ' is-on' : ''}`} aria-hidden>
+                      <Icon name={on ? 'check' : 'plus'} size={16} strokeWidth={2.6} />
+                    </span>
+                  )}
                 </span>
               </button>
             );
           })}
-          {list.hasNextPage && (
-            <Button variant="ghost" loading={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
-              Show more
-            </Button>
-          )}
         </div>
+      )}
+      {list.hasNextPage && (
+        <Button variant="secondary" size="md" loading={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
+          Show more
+        </Button>
       )}
     </Dialog>
   );

@@ -1,8 +1,9 @@
 import { useParams } from 'react-router';
 import { errorMessage } from '../../api/client';
-import { CategoryCode } from '../../components/exercise';
+import { CATEGORY_META, ExerciseIllustration } from '../../components/exercise';
+import { Icon } from '../../components/Icon';
 import { useToast } from '../../components/Toast';
-import { Button, ButtonLink, ErrorState, Loading, PageHead, Stat } from '../../components/ui';
+import { Badge, Button, ButtonLink, Card, Chip, difficultyTone, ErrorState, IconButton, LoadingState, Screen } from '../../components/ui';
 import { useExercise, useToggleFavourite } from '../../hooks/useExercises';
 import { useStartWorkout } from '../../hooks/useStartWorkout';
 import { formatClock, label } from '../../utils/format';
@@ -14,13 +15,8 @@ export function ExerciseDetail() {
   const fav = useToggleFavourite();
   const start = useStartWorkout();
 
-  if (q.isLoading) return <Loading />;
-  if (!q.data)
-    return (
-      <div className="page">
-        <ErrorState error={q.error} onRetry={() => void q.refetch()} />
-      </div>
-    );
+  if (q.isLoading) return <LoadingState />;
+  if (!q.data) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   const ex = q.data;
 
   const startWith = () =>
@@ -42,113 +38,110 @@ export function ExerciseDetail() {
       ],
     });
 
+  const stats = [
+    { icon: 'layers' as const, label: 'Sets', value: String(ex.recommendedSets) },
+    { icon: 'repeat' as const, label: ex.type === 'cardio' ? 'Duration' : 'Reps', value: ex.recommendedReps },
+    { icon: 'stopwatch' as const, label: 'Rest', value: ex.restSeconds ? formatClock(ex.restSeconds) : '—' },
+  ];
+  const toggleFav = () =>
+    fav.mutate(
+      { id: ex.id, isFavourite: !ex.isFavourite },
+      { onSuccess: () => toast(ex.isFavourite ? 'Removed from favourites' : 'Added to favourites'), onError: (e) => toast(errorMessage(e), 'error') },
+    );
+
   return (
-    <div className="page">
-      <PageHead
-        back={{ to: '/app/library', label: 'Library' }}
-        kicker={`${label(ex.category)} · ${label(ex.type)}`}
-        title={ex.name}
-        actions={
-          <>
-            <Button
-              icon="heart"
-              variant={ex.isFavourite ? 'primary' : 'default'}
-              onClick={() => fav.mutate({ id: ex.id, isFavourite: !ex.isFavourite }, { onError: (e) => toast(errorMessage(e), 'error') })}
-            >
-              {ex.isFavourite ? 'Favourite' : 'Add to favourites'}
-            </Button>
-            <ButtonLink to={`/app/progress/exercise/${ex.id}`} icon="chart">
-              Your progress
-            </ButtonLink>
-            <Button variant="primary" icon="play" loading={start.isPending} onClick={startWith}>
-              Train this now
-            </Button>
-          </>
-        }
-      />
-
-      <section className="sheet cols-4">
-        <div className="cell">
-          <Stat label="Sets" value={ex.recommendedSets} />
+    <Screen
+      back={{ to: '/app/library', label: 'Exercises' }}
+      right={<IconButton icon={ex.isFavourite ? 'heartFill' : 'heart'} label={ex.isFavourite ? 'Remove from favourites' : 'Add to favourites'} tone="soft" size={40} className={ex.isFavourite ? 'c-danger' : undefined} onClick={toggleFav} />}
+    >
+      <div className="detail">
+        <div className="detail__media">
+          <ExerciseIllustration category={ex.category} imageUrl={ex.imageUrl} size="100%" radius={24} style={{ aspectRatio: '16 / 10' }} />
         </div>
-        <div className="cell">
-          <Stat label="Reps" value={ex.recommendedReps} />
-        </div>
-        <div className="cell">
-          <Stat label="Rest" value={formatClock(ex.restSeconds)} />
-        </div>
-        <div className="cell">
-          <Stat label="Level" value={<span style={{ fontSize: '0.7em' }}>{label(ex.difficulty)}</span>} />
-        </div>
-      </section>
-
-      <section className="sheet cols-3">
-        <div className="cell span-2">
-          <span className="label">
-            <span className="signal">01 / </span>How to do it
-          </span>
-          <p style={{ fontSize: 18, color: 'var(--ink-2)', maxWidth: '62ch' }}>{ex.description}</p>
-          <ol className="steps">
-            {ex.instructions.map((step, i) => (
-              <li key={i}>
-                <span className="num signal">{String(i + 1).padStart(2, '0')}</span>
-                <span>{step}</span>
-              </li>
+        <div className="stack detail__intro">
+          <div className="badges">
+            <Badge label={CATEGORY_META[ex.category].label} tone="primary" />
+            <Badge label={label(ex.difficulty)} tone={difficultyTone(ex.difficulty)} />
+            <Badge label={label(ex.type)} tone="accent" />
+            {ex.isCustom && <Badge label="Custom" tone="info" />}
+          </div>
+          <h1 className="t-title1">{ex.name}</h1>
+          {ex.description && <p className="t-callout c2">{ex.description}</p>}
+          <div className="detail__stats">
+            {stats.map((x) => (
+              <Card key={x.label} className="detail__stat">
+                <Icon name={x.icon} size={20} strokeWidth={2} className="c-primary" />
+                <span className="t-headline w8 clip">{x.value}</span>
+                <span className="t-caption c2">{x.label}</span>
+              </Card>
             ))}
-          </ol>
+          </div>
+          <Button block icon="playFill" loading={start.isPending} onClick={startWith}>
+            Train this now
+          </Button>
         </div>
-        <div className="cell">
-          <div className="cell__head">
-            <span className="label">
-              <span className="signal">02 / </span>Muscles
-            </span>
-            <CategoryCode category={ex.category} />
-          </div>
-          <div style={{ display: 'grid', gap: 4 }}>
-            <span className="label">Primary</span>
-            <span style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.03em' }}>{ex.primaryMuscle}</span>
-          </div>
-          {ex.secondaryMuscles.length > 0 && (
-            <div style={{ display: 'grid', gap: 8 }}>
-              <span className="label">Also works</span>
-              <div className="chips">
+      </div>
+
+      <div className="split">
+        <div className="stack stack--lg">
+          <Card className="stack">
+            <h2 className="t-headline">Muscles worked</h2>
+            <div className="row" style={{ gap: 8 }}>
+              <Icon name="target" size={18} strokeWidth={2} className="c-primary" />
+              <span className="t-subhead w7">{ex.primaryMuscle}</span>
+              <span className="t-caption c3">Primary</span>
+            </div>
+            {ex.secondaryMuscles.length > 0 && (
+              <div className="chip-wrap">
                 {ex.secondaryMuscles.map((m) => (
-                  <span key={m} className="tag">
-                    {m}
-                  </span>
+                  <Chip key={m} label={m} size="sm" />
                 ))}
               </div>
-            </div>
-          )}
-          <div style={{ display: 'grid', gap: 8 }}>
-            <span className="label">Equipment</span>
-            <div className="chips">
+            )}
+            <hr className="divider" />
+            <h2 className="t-headline">Equipment</h2>
+            <div className="chip-wrap">
               {ex.equipment.map((e) => (
-                <span key={e} className="tag">
-                  {label(e)}
-                </span>
+                <Chip key={e} label={label(e)} size="sm" icon={e === 'none' ? 'body' : 'dumbbell'} />
               ))}
             </div>
-          </div>
-          {ex.videoUrl && (
-            <a className="btn btn--sm" href={ex.videoUrl} target="_blank" rel="noreferrer">
-              Watch a demo
-            </a>
+          </Card>
+          {ex.tips.length > 0 && (
+            <Card className="stack tips-card">
+              <div className="row" style={{ gap: 8 }}>
+                <Icon name="sparkles" size={18} strokeWidth={2} className="c-warning" />
+                <h2 className="t-headline">Tips</h2>
+              </div>
+              {ex.tips.map((t, i) => (
+                <p key={i} className="t-subhead c2">
+                  • {t}
+                </p>
+              ))}
+            </Card>
           )}
         </div>
-        {ex.tips.length > 0 && (
-          <div className="cell span-all">
-            <span className="label">
-              <span className="signal">03 / </span>Tips
-            </span>
-            <ul className="tips">
-              {ex.tips.map((t, i) => (
-                <li key={i}>{t}</li>
+        <div className="stack stack--lg">
+          {ex.instructions.length > 0 && (
+            <Card className="stack" style={{ gap: 14 }}>
+              <h2 className="t-headline">How to do it</h2>
+              {ex.instructions.map((step, i) => (
+                <div key={i} className="step">
+                  <span className="step__num">{i + 1}</span>
+                  <span className="t-callout">{step}</span>
+                </div>
               ))}
-            </ul>
-          </div>
-        )}
-      </section>
-    </div>
+            </Card>
+          )}
+          {ex.videoUrl && (
+            <a className="button button--secondary button--md button--block" href={ex.videoUrl} target="_blank" rel="noreferrer">
+              <Icon name="playFill" size={18} /> Watch demonstration
+            </a>
+          )}
+          <ButtonLink to={`/app/progress/exercise/${ex.id}`} variant="secondary" size="md" icon="trendUp" block>
+            Your progress
+          </ButtonLink>
+        </div>
+      </div>
+    </Screen>
   );
 }

@@ -18,8 +18,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="toasts" aria-live="polite">
         {items.map((t) => (
-          <div key={t.id} className={`toast${t.kind === 'error' ? ' toast--error' : ''}`} role={t.kind === 'error' ? 'alert' : 'status'}>
-            <Icon name={t.kind === 'error' ? 'info' : 'check'} size={16} />
+          <div key={t.id} className={`toast toast--${t.kind}`} role={t.kind === 'error' ? 'alert' : 'status'}>
+            <span className="toast__icon">
+              <Icon name={t.kind === 'error' ? 'x' : t.kind === 'info' ? 'info' : 'check'} size={14} strokeWidth={2.6} />
+            </span>
             {t.message}
           </div>
         ))}

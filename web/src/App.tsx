@@ -4,7 +4,7 @@ import { ApiError } from './api/client';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { AppShell } from './components/AppShell';
 import { ToastProvider } from './components/Toast';
-import { ErrorState, Loading } from './components/ui';
+import { ErrorState, LoadingState } from './components/ui';
 import { useMe } from './hooks/useProfile';
 import { ThemeProvider } from './theme';
 
@@ -27,15 +27,11 @@ const page =
 function RequireAuth() {
   const { status } = useAuth();
   const me = useMe(status === 'signedIn');
-  if (status === 'loading') return <Loading />;
+  if (status === 'loading') return <LoadingState />;
   if (status === 'signedOut') return <Navigate to="/login" replace />;
-  if (me.isLoading) return <Loading />;
+  if (me.isLoading) return <LoadingState />;
   if (!me.data)
-    return (
-      <div className="page">
-        <ErrorState error={me.error} onRetry={() => void me.refetch()} />
-      </div>
-    );
+    return <ErrorState error={me.error} onRetry={() => void me.refetch()} />;
   return <Outlet />;
 }
 
@@ -47,7 +43,7 @@ function Onboarded() {
 
 function PublicOnly() {
   const { status } = useAuth();
-  if (status === 'loading') return <Loading />;
+  if (status === 'loading') return <LoadingState />;
   if (status === 'signedIn') return <Navigate to="/app" replace />;
   return <Outlet />;
 }
@@ -83,8 +79,14 @@ const router = createBrowserRouter([
           { path: 'library/:id', lazy: page(() => import('./pages/library/ExerciseDetail'), 'ExerciseDetail') },
           { path: 'progress', lazy: page(() => import('./pages/progress/Progress'), 'Progress') },
           { path: 'progress/exercise/:id', lazy: page(() => import('./pages/progress/ExerciseProgress'), 'ExerciseProgress') },
+          { path: 'progress/weight', lazy: page(() => import('./pages/progress/WeightHistory'), 'WeightHistory') },
+          { path: 'progress/achievements', lazy: page(() => import('./pages/progress/Achievements'), 'Achievements') },
           { path: 'calendar', lazy: page(() => import('./pages/Calendar'), 'Calendar') },
-          { path: 'profile', lazy: page(() => import('./pages/Profile'), 'Profile') },
+          { path: 'profile', lazy: page(() => import('./pages/profile/Profile'), 'Profile') },
+          { path: 'profile/edit', lazy: page(() => import('./pages/profile/EditProfile'), 'EditProfile') },
+          { path: 'profile/preferences', lazy: page(() => import('./pages/profile/Preferences'), 'Preferences') },
+          { path: 'profile/password', lazy: page(() => import('./pages/profile/ChangePassword'), 'ChangePassword') },
+          { path: 'profile/delete', lazy: page(() => import('./pages/profile/DeleteAccount'), 'DeleteAccount') },
           { path: '*', element: <Navigate to="/app" replace /> },
         ],
       },
