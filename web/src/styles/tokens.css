@@ -1,66 +1,136 @@
 /*
- * fitlap web design tokens.
- * Warm paper, black ink, one signal colour. Square corners and hairline rules,
- * like a race timing sheet. Dark mode swaps paper and ink.
+ * fitlap web design tokens. These mirror the iPhone app (mobile/src/theme) so both feel like one product:
+ * soft grey background, white rounded cards, one accent colour with a matching gradient.
  */
 :root {
-  --paper: #f2efe7;
-  --paper-2: #e8e4d8;
-  --paper-3: #dcd7c8;
-  --ink: #12110f;
-  --ink-2: #3a3833;
-  --ink-3: #6e6a60;
-  --ink-4: #9a958a;
-  --rule: rgba(18, 17, 15, 0.14);
-  --rule-strong: rgba(18, 17, 15, 0.85);
+  --bg: #f3f4f7;
+  --surface: #ffffff;
+  --surface-alt: #eceef3;
+  --surface-elevated: #ffffff;
+  --border: #e2e5eb;
+  --text: #0e1116;
+  --text-2: #596170;
+  --text-3: #969daa;
+  --text-inverse: #ffffff;
 
-  --signal: #ff5a1f;
-  --signal-ink: #12110f;
-  --signal-soft: rgba(255, 90, 31, 0.12);
-  --ok: #1d8a4b;
-  --ok-soft: rgba(29, 138, 75, 0.12);
-  --danger: #d23a28;
-  --danger-soft: rgba(210, 58, 40, 0.1);
+  --primary: #ff5a1f;
+  --primary-soft: color-mix(in srgb, var(--primary) 12%, transparent);
+  --on-primary: #ffffff;
+  --grad-a: #ff7a3d;
+  --grad-b: #ff3d54;
+  --gradient: linear-gradient(135deg, var(--grad-a), var(--grad-b));
 
-  --font-sans: 'Inter Tight Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
+  --accent: #5b5bf6;
+  --accent-soft: rgba(91, 91, 246, 0.12);
+  --success: #12a150;
+  --success-soft: rgba(18, 161, 80, 0.12);
+  --warning: #e08a00;
+  --warning-soft: rgba(224, 138, 0, 0.14);
+  --danger: #e5383b;
+  --danger-soft: rgba(229, 56, 59, 0.12);
+  --info: #2f80ed;
+  --info-soft: rgba(47, 128, 237, 0.12);
+  --streak: #ff5a1f;
+  --overlay: rgba(8, 10, 14, 0.45);
+  --chart-grid: #e7e9ee;
+  --tabbar: rgba(255, 255, 255, 0.82);
 
-  --s-1: 4px;
-  --s-2: 8px;
-  --s-3: 12px;
-  --s-4: 16px;
-  --s-5: 24px;
-  --s-6: 32px;
-  --s-7: 48px;
-  --s-8: 72px;
-  --s-9: 112px;
+  --shadow-card: 0 6px 16px rgba(11, 13, 18, 0.06);
+  --shadow-float: 0 10px 30px rgba(11, 13, 18, 0.18);
+  --card-border: transparent;
 
-  --side: 248px;
-  --ticker: 34px;
-  --content: 1180px;
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter Tight Variable', 'Segoe UI', Roboto, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter Tight Variable', 'Segoe UI', Roboto, sans-serif;
+
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 20px;
+  --r-xxl: 28px;
+
+  --side: 256px;
+  --content: 1240px;
 
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --fast: 140ms;
-  --slow: 420ms;
+  --fast: 150ms;
+  --slow: 400ms;
 
   color-scheme: light;
 }
 
 [data-theme='dark'] {
-  --paper: #0f0f0d;
-  --paper-2: #181815;
-  --paper-3: #24231f;
-  --ink: #f2efe7;
-  --ink-2: #cfcabd;
-  --ink-3: #969185;
-  --ink-4: #66625a;
-  --rule: rgba(242, 239, 231, 0.13);
-  --rule-strong: rgba(242, 239, 231, 0.8);
-  --signal-soft: rgba(255, 90, 31, 0.16);
-  --ok: #3cc37a;
-  --ok-soft: rgba(60, 195, 122, 0.14);
-  --danger: #ff6a55;
-  --danger-soft: rgba(255, 106, 85, 0.13);
+  --bg: #0b0d12;
+  --surface: #151821;
+  --surface-alt: #1d212c;
+  --surface-elevated: #1f2330;
+  --border: #272c38;
+  --text: #f4f6fa;
+  --text-2: #a2a9b7;
+  --text-3: #6a7180;
+  --text-inverse: #0e1116;
+
+  --primary: #ff6b35;
+  --primary-soft: color-mix(in srgb, var(--primary) 16%, transparent);
+  --accent: #7c7cff;
+  --accent-soft: rgba(124, 124, 255, 0.16);
+  --success: #2bd576;
+  --success-soft: rgba(43, 213, 118, 0.14);
+  --warning: #ffb020;
+  --warning-soft: rgba(255, 176, 32, 0.14);
+  --danger: #ff5a5f;
+  --danger-soft: rgba(255, 90, 95, 0.14);
+  --info: #4c9aff;
+  --info-soft: rgba(76, 154, 255, 0.14);
+  --streak: #ff7a45;
+  --overlay: rgba(0, 0, 0, 0.6);
+  --chart-grid: #232836;
+  --tabbar: rgba(21, 24, 33, 0.82);
+
+  --shadow-card: none;
+  --shadow-float: 0 10px 30px rgba(0, 0, 0, 0.5);
+  --card-border: var(--border);
 
   color-scheme: dark;
+}
+
+/* Accent colours, same set as the app (Profile > Preferences). */
+[data-accent='blue'] {
+  --primary: #2f6bff;
+  --grad-a: #4c8dff;
+  --grad-b: #3a4bff;
+}
+[data-accent='green'] {
+  --primary: #0e9f6e;
+  --grad-a: #1fc88a;
+  --grad-b: #0e8f6e;
+}
+[data-accent='purple'] {
+  --primary: #7b4dff;
+  --grad-a: #9b6bff;
+  --grad-b: #6a3df0;
+}
+[data-accent='pink'] {
+  --primary: #e63e8c;
+  --grad-a: #ff5fa2;
+  --grad-b: #d6336c;
+}
+[data-accent='teal'] {
+  --primary: #0a8f98;
+  --grad-a: #22c3cc;
+  --grad-b: #0a7f98;
+}
+[data-theme='dark'][data-accent='blue'] {
+  --primary: #4c84ff;
+}
+[data-theme='dark'][data-accent='green'] {
+  --primary: #2bd58a;
+}
+[data-theme='dark'][data-accent='purple'] {
+  --primary: #9a7bff;
+}
+[data-theme='dark'][data-accent='pink'] {
+  --primary: #ff5fa2;
+}
+[data-theme='dark'][data-accent='teal'] {
+  --primary: #22c3cc;
 }

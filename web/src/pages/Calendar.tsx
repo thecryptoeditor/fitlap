@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router';
-import { Empty, ErrorState, IconButton, Loading, PageHead, Stat } from '../components/ui';
+import { categoryIcon } from '../components/exercise';
+import { Icon } from '../components/Icon';
+import { Card, CardLink, EmptyState, ErrorState, IconButton, LoadingState, Screen, StatCard } from '../components/ui';
 import { useCalendar } from '../hooks/useProgress';
 import { useUnit } from '../hooks/useProfile';
 import { formatDuration, formatVolume, label } from '../utils/format';
 
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 
 export function Calendar() {
@@ -35,102 +36,87 @@ export function Calendar() {
   const picked = selected ? byDate.get(selected) ?? [] : [];
 
   return (
-    <div className="page">
-      <PageHead
-        index="05"
-        kicker="Calendar"
-        title={
-          <>
-            {cursor.toLocaleDateString(undefined, { month: 'long' })}
-            <span className="signal"> {cursor.getFullYear()}</span>
-          </>
-        }
-        actions={
-          <div style={{ display: 'flex', gap: 4 }}>
-            <IconButton icon="chevronLeft" label="Previous month" onClick={() => shift(-1)} />
-            <IconButton icon="chevronRight" label="Next month" disabled={isCurrent} onClick={() => shift(1)} />
+    <Screen back={{ to: '/app/train', label: 'Workout' }} title="Calendar" subtitle="Training and rest days by month">
+      <div className="split split--wide-left">
+        <Card className="stack cal-card">
+          <div className="row">
+            <IconButton icon="chevronLeft" label="Previous month" tone="soft" onClick={() => shift(-1)} />
+            <h2 className="t-headline grow" style={{ textAlign: 'center' }}>
+              {cursor.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
+            </h2>
+            <IconButton icon="chevronRight" label="Next month" tone="soft" disabled={isCurrent} onClick={() => shift(1)} />
           </div>
-        }
-      />
-
-      {q.data && (
-        <section className="sheet cols-4">
-          <div className="cell cell--tight">
-            <Stat label="Workouts" value={q.data.summary.workouts} />
+          {q.isLoading ? (
+            <LoadingState />
+          ) : !q.data ? (
+            <ErrorState compact error={q.error} onRetry={() => void q.refetch()} />
+          ) : (
+            <div className="cal">
+              {WEEKDAYS.map((d, i) => (
+                <span key={i} className="cal__dow t-caption c3">
+                  {d}
+                </span>
+              ))}
+              {cells.map((date, i) => {
+                if (!date) return <span key={`b${i}`} />;
+                const workouts = byDate.get(date) ?? [];
+                const future = date > todayKey;
+                return (
+                  <button
+                    key={date}
+                    type="button"
+                    className={`cal__day${workouts.length ? ' has' : ''}${date === todayKey ? ' is-today' : ''}${selected === date ? ' is-selected' : ''}`}
+                    disabled={future}
+                    onClick={() => setSelected(selected === date ? null : date)}
+                    aria-label={`${date}: ${workouts.length} workouts`}
+                    aria-pressed={selected === date}
+                  >
+                    {Number(date.slice(-2))}
+                    {workouts.length > 1 && <span className="cal__count">{workouts.length}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </Card>
+        {q.data && (
+          <div className="grid-2">
+            <StatCard icon="dumbbell" label="Workouts" value={q.data.summary.workouts} caption="This month" />
+            <StatCard icon="calendar" label="Training days" value={q.data.summary.workoutDays} caption={`${q.data.summary.restDays} rest days`} tint="success" />
+            <StatCard icon="clock" label="Time" value={formatDuration(q.data.summary.durationSeconds)} caption="Total trained" tint="accent" />
+            <StatCard icon="flame" label="Rest days" value={q.data.summary.restDays} caption="Recovery counts too" tint="warning" />
           </div>
-          <div className="cell cell--tight">
-            <Stat label="Training days" value={q.data.summary.workoutDays} />
-          </div>
-          <div className="cell cell--tight">
-            <Stat label="Rest days" value={q.data.summary.restDays} />
-          </div>
-          <div className="cell cell--tight">
-            <Stat label="Time" value={formatDuration(q.data.summary.durationSeconds)} />
-          </div>
-        </section>
-      )}
-
-      {q.isLoading ? (
-        <Loading />
-      ) : !q.data ? (
-        <ErrorState error={q.error} onRetry={() => void q.refetch()} />
-      ) : (
-        <section className="cal">
-          {WEEKDAYS.map((d) => (
-            <span key={d} className="cal__dow label">
-              {d}
-            </span>
-          ))}
-          {cells.map((date, i) => {
-            if (!date) return <span key={`b${i}`} className="cal__day cal__day--blank" />;
-            const workouts = byDate.get(date) ?? [];
-            const future = date > todayKey;
-            return (
-              <button
-                key={date}
-                type="button"
-                className={`cal__day${workouts.length ? ' has' : ''}${date === todayKey ? ' is-today' : ''}${selected === date ? ' is-selected' : ''}`}
-                disabled={future}
-                onClick={() => setSelected(selected === date ? null : date)}
-                aria-label={`${date}: ${workouts.length} workouts`}
-              >
-                <span className="num">{Number(date.slice(-2))}</span>
-                {workouts.length > 0 && (
-                  <span className="cal__marks">
-                    {workouts.slice(0, 3).map((w) => (
-                      <i key={w.id} />
-                    ))}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </section>
-      )}
+        )}
+      </div>
 
       {selected && (
-        <section className="section">
-          <h2 className="section__title">{new Date(`${selected}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</h2>
+        <section className="stack">
+          <h2 className="t-title3">{new Date(`${selected}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</h2>
           {picked.length ? (
-            <div className="rows">
-              {picked.map((w) => (
-                <Link key={w.id} to={`/app/history/${w.id}`} className="row">
-                  <span className="row__idx">{new Date(w.startedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</span>
-                  <span style={{ display: 'grid', gap: 2, minWidth: 0 }}>
-                    <span className="row__title">{w.name}</span>
-                    <span className="row__meta">{w.categories.map(label).join(', ')}</span>
-                  </span>
-                  <span className="num">
-                    {formatDuration(w.durationSeconds)} · {formatVolume(w.totalVolumeKg, unit)}
-                  </span>
-                </Link>
-              ))}
-            </div>
+            picked.map((w) => (
+              <CardLink key={w.id} to={`/app/history/${w.id}`} className="activity-card" label={w.name}>
+                <span className="icon-chip icon-chip--lg icon-chip--primary">
+                  <Icon name={categoryIcon(w.categories[0])} size={22} strokeWidth={1.9} />
+                </span>
+                <div className="grow">
+                  <div className="t-headline clip">{w.name}</div>
+                  <div className="t-footnote c2 clip">
+                    {new Date(w.startedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })} · {w.categories.map(label).join(', ')}
+                  </div>
+                </div>
+                <div className="activity-card__right">
+                  <div className="t-subhead w7">{formatVolume(w.totalVolumeKg, unit)}</div>
+                  <div className="t-caption c3">{formatDuration(w.durationSeconds)}</div>
+                </div>
+              </CardLink>
+            ))
           ) : (
-            <Empty title="Rest day">Nothing logged on this day.</Empty>
+            <Card>
+              <EmptyState compact icon="sparkles" title="Rest day" message="Nothing logged on this day." />
+            </Card>
           )}
         </section>
       )}
-    </div>
+    </Screen>
   );
 }

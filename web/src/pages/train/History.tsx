@@ -1,5 +1,5 @@
-import { SessionRow } from '../../components/SessionRow';
-import { Button, ButtonLink, Empty, ErrorState, Loading, PageHead } from '../../components/ui';
+import { SessionCard } from '../../components/SessionCard';
+import { Button, Card, EmptyState, ErrorState, IconLink, LoadingState, Screen } from '../../components/ui';
 import { useUnit } from '../../hooks/useProfile';
 import { useSessionHistory } from '../../hooks/useWorkouts';
 
@@ -11,7 +11,7 @@ export function History() {
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
   const total = q.data?.pages[0]?.meta.total ?? 0;
 
-  // Group by month, keeping order (newest first).
+  // Group by month, newest first.
   const groups: { month: string; items: typeof items }[] = [];
   for (const s of items) {
     const m = monthKey(s.startedAt);
@@ -19,45 +19,40 @@ export function History() {
     groups[groups.length - 1].items.push(s);
   }
 
-  let n = 0;
   return (
-    <div className="page">
-      <PageHead
-        index="06"
-        kicker={`${total} workouts`}
-        title={<>History<span className="signal">.</span></>}
-        actions={
-          <ButtonLink to="/app/session/log" icon="clock">
-            Log past workout
-          </ButtonLink>
-        }
-      />
+    <Screen
+      back={{ to: '/app/train', label: 'Workout' }}
+      title="History"
+      subtitle={total ? `${total} workouts logged` : undefined}
+      right={<IconLink to="/app/session/log" icon="addCircle" label="Log a past workout" size={44} />}
+    >
       {q.isLoading ? (
-        <Loading />
+        <LoadingState />
       ) : !q.data ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : items.length === 0 ? (
-        <Empty title="No workouts yet">Finish or log a workout and it will be listed here.</Empty>
+        <Card>
+          <EmptyState icon="clock" title="No workouts yet" message="Finish or log a workout and it will be listed here." />
+        </Card>
       ) : (
         groups.map((g) => (
-          <section key={g.month} className="section">
-            <div className="section__head">
-              <h2 className="section__title">{g.month}</h2>
-              <span className="label">{g.items.length} workouts</span>
-            </div>
-            <div className="rows">
+          <section key={g.month} className="stack">
+            <h2 className="t-overline" style={{ marginLeft: 4 }}>
+              {g.month}
+            </h2>
+            <div className="card-grid">
               {g.items.map((s) => (
-                <SessionRow key={s.id} s={s} unit={unit} index={n++} />
+                <SessionCard key={s.id} session={s} unit={unit} />
               ))}
             </div>
           </section>
         ))
       )}
       {q.hasNextPage && (
-        <Button loading={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()}>
+        <Button variant="secondary" size="md" loading={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()}>
           Load older workouts
         </Button>
       )}
-    </div>
+    </Screen>
   );
 }

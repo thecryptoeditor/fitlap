@@ -1,38 +1,69 @@
+import { useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { PageHead } from '../../components/ui';
+import { GoalDialog } from '../../components/GoalDialog';
+import { WeightDialog } from '../../components/WeightDialog';
+import { useUnit } from '../../hooks/useProfile';
+import { Button, ListGroup, ListRow, Screen, SegmentedControl } from '../../components/ui';
 import { GoalsPanel } from './GoalsPanel';
 import { OverviewPanel } from './OverviewPanel';
 import { RecordsPanel } from './RecordsPanel';
 import { WeightPanel } from './WeightPanel';
 
-const TABS = [
-  { key: 'overview', label: 'Overview' },
-  { key: 'weight', label: 'Weight' },
-  { key: 'records', label: 'Records' },
-  { key: 'goals', label: 'Goals' },
+const PANELS = [
+  { value: 'weight', label: 'Weight' },
+  { value: 'analytics', label: 'Analytics' },
+  { value: 'records', label: 'Records' },
+  { value: 'goals', label: 'Goals' },
 ] as const;
-type Tab = (typeof TABS)[number]['key'];
+type Panel = (typeof PANELS)[number]['value'];
+
+const SUBTITLE: Record<Panel, string> = {
+  weight: 'Your weight over time',
+  analytics: 'How your training is trending',
+  records: 'Personal bests and streaks',
+  goals: 'Targets you are working towards',
+};
 
 export function Progress() {
   const [params, setParams] = useSearchParams();
-  const tab = (TABS.find((t) => t.key === params.get('tab'))?.key ?? 'overview') as Tab;
+  const raw = params.get('tab') === 'overview' ? 'analytics' : params.get('tab');
+  const panel = (PANELS.find((p) => p.value === raw)?.value ?? 'weight') as Panel;
+  const unit = useUnit();
+  const [adding, setAdding] = useState<'weight' | 'goal' | null>(null);
+  // Sits beside the tabs on wider screens and in the header on a phone, where the row is too tight.
+  const action = (className: string) =>
+    panel === 'weight' ? (
+      <Button size="sm" icon="plus" className={className} onClick={() => setAdding('weight')}>
+        Log weight
+      </Button>
+    ) : panel === 'goals' ? (
+      <Button size="sm" icon="plus" className={className} onClick={() => setAdding('goal')}>
+        New goal
+      </Button>
+    ) : undefined;
 
   return (
-    <div className="page">
-      <PageHead index="04" kicker="Progress" title={<>Progress<span className="signal">.</span></>} />
-      <div className="tabs" role="tablist">
-        {TABS.map((t, i) => (
-          <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => setParams(t.key === 'overview' ? {} : { tab: t.key }, { replace: true })}>
-            <span className="signal">{String(i + 1).padStart(2, '0')}</span> {t.label}
-          </button>
-        ))}
+    <Screen title="Progress" subtitle={SUBTITLE[panel]} right={action('phone-only')}>
+      <div className="tabs-row">
+        <div className="segmented-wrap">
+          <SegmentedControl label="Progress section" options={[...PANELS]} value={panel} onChange={(v) => setParams(v === 'weight' ? {} : { tab: v }, { replace: true })} />
+        </div>
+        {action('hide-phone')}
       </div>
-      <div role="tabpanel" key={tab} className="tab-panel">
-        {tab === 'overview' && <OverviewPanel />}
-        {tab === 'weight' && <WeightPanel />}
-        {tab === 'records' && <RecordsPanel />}
-        {tab === 'goals' && <GoalsPanel />}
+      <div key={panel} className="stack stack--lg panel">
+        {panel === 'weight' && <WeightPanel />}
+        {panel === 'analytics' && <OverviewPanel />}
+        {panel === 'records' && <RecordsPanel />}
+        {panel === 'goals' && <GoalsPanel />}
       </div>
-    </div>
+      <ListGroup title="History">
+        <ListRow icon="calendar" title="Workout calendar" subtitle="Training and rest days by month" to="/app/calendar" />
+        <ListRow icon="clock" title="Workout history" subtitle="Every completed and logged workout" to="/app/history" />
+        <ListRow icon="scale" title="Weight history" subtitle="Edit or delete weigh-ins" to="/app/progress/weight" />
+        <ListRow icon="trophy" title="Achievements" subtitle="Every personal record you've set" to="/app/progress/achievements" />
+      </ListGroup>
+      {adding === 'weight' && <WeightDialog unit={unit} record={null} onClose={() => setAdding(null)} />}
+      {adding === 'goal' && <GoalDialog goal={null} onClose={() => setAdding(null)} />}
+    </Screen>
   );
 }

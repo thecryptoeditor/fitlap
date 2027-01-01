@@ -2,7 +2,6 @@ import type { SVGProps } from 'react';
 
 /** Small stroke icon set drawn on a 24px grid. */
 const PATHS = {
-  bolt: 'M13 2 4 14h7l-1 8 9-12h-7l1-8Z',
   arrowRight: 'M5 12h14M13 6l6 6-6 6',
   arrowLeft: 'M19 12H5M11 6l-6 6 6 6',
   plus: 'M12 5v14M5 12h14',
@@ -41,9 +40,43 @@ const PATHS = {
   pause: 'M8 5v14M16 5v14',
   info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 11v5M12 8h.01',
   filter: 'M4 5h16l-6 8v6l-4-2v-4L4 5Z',
+  minus: 'M5 12h14',
+  addCircle: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 8v8M8 12h8',
+  checkCircle: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8 12.3l2.7 2.7L16 9.5',
+  circle: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z',
+  heartFill: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z',
+  playFill: 'M8 5.5v13l10.5-6.5L8 5.5Z',
+  trendUp: 'M3 17l6-6 4 4 8-8M15 7h6v6',
+  trendDown: 'M3 7l6 6 4-4 8 8M15 17h6v-6',
+  sliders: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
+  lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+  mail: 'M4 6h16v12H4zM4 7l8 6 8-6',
+  eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
+  eyeOff: 'M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2',
+  palette: 'M12 21a9 9 0 1 1 9-9c0 2.5-2 3-3.5 3H16a2 2 0 0 0-1.5 3.3c.6.8.1 2.7-2.5 2.7ZM7.5 11.5h.01M10 7.5h.01M14.5 7.5h.01M17 11.5h.01',
+  ruler: 'M3 17 17 3l4 4L7 21ZM7 13l2 2M10 10l2 2M13 7l2 2',
+  sparkles: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8ZM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8Z',
+  cloudOff: 'M3 3l18 18M8 7.5A5.5 5.5 0 0 1 17 11a3.5 3.5 0 0 1 3 5.5M17 19H7a4 4 0 0 1-1.4-7.8',
+  alert: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7.5v5.5M12 16.5h.01',
+  figure: 'M12 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM5 7v4M19 7v4M3 9h18M12 9v5M12 14l-3 7M12 14l3 7',
+  personCircle: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 12.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6.2 18.4a6.5 6.5 0 0 1 11.6 0',
+  layers: 'M12 3l9 5-9 5-9-5ZM3 13l9 5 9-5',
+  history: 'M3 12a9 9 0 1 0 3-6.7M3 4v4h4M12 7v5l3 2',
+  stopwatch: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM12 9v4l2.5 1.5M10 2h4M19 5l1.5 1.5',
+  body: 'M12 6.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM5 9h14M12 9v6M12 15l-3 6M12 15l3 6',
+  catChest: 'M4 5h16M5.5 3v4M18.5 3v4M8 5l2.5 3.5M16 5l-2.5 3.5M13.6 9.6a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0ZM12 11.2V15M12 15l-3 6M12 15l3 6',
+  catBack: 'M15 6.5a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6ZM3 19h18M6 15l4-1 3-5 3 3 3-1M13 9l-1 6 3 4',
+  catShoulders: 'M12 7.5a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6ZM6 3l2 7h8l2-7M8 10l1 11M16 10l-1 11M9.5 15h5',
+  catBiceps: 'M5 19c3-1 6-1 9 0 3 1 5-1 5-4 0-3-3-4-5-3l-2-5-3-2-2 1 2 3 1 3c-2 0-4 2-5 4Z',
+  catTriceps: 'M3 9h6l3 3h6a2.5 2.5 0 0 1 0 5h-7l-3-3H3ZM14 12v5',
+  catLegs: 'M14.5 5.5a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6ZM9 21l2-5 3 2v4M6 11l3-3h4l2 3 3 1M11 16l1-5',
+  catAbs: 'M9 4h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM7 9.3h10M7 14.6h10M12 4v16',
+  catCardio: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10ZM5.5 12h3.5l1.5-2.5 2 4 1.5-1.5h4.5',
 } as const;
 
 export type IconName = keyof typeof PATHS;
+
+const FILLED = new Set<IconName>(['heartFill', 'playFill']);
 
 export function Icon({ name, size = 18, strokeWidth = 1.7, ...rest }: { name: IconName; size?: number; strokeWidth?: number } & SVGProps<SVGSVGElement>) {
   return (
@@ -51,8 +84,8 @@ export function Icon({ name, size = 18, strokeWidth = 1.7, ...rest }: { name: Ic
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill={name === 'bolt' ? 'currentColor' : 'none'}
-      stroke={name === 'bolt' ? 'none' : 'currentColor'}
+      fill={FILLED.has(name) ? 'currentColor' : 'none'}
+      stroke={FILLED.has(name) ? 'none' : 'currentColor'}
       strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"

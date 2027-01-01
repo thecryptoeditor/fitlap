@@ -1,219 +1,290 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
+import type { Dashboard as DashboardData, RecordType, WeightUnit } from '../api/types';
 import { BarChart } from '../components/charts/BarChart';
 import { LineChart } from '../components/charts/LineChart';
-import { SessionRow } from '../components/SessionRow';
-import { Button, ButtonLink, Empty, ErrorState, Loading, Meter, PageHead, Stat } from '../components/ui';
+import { Icon } from '../components/Icon';
+import { ActivityCard } from '../components/SessionCard';
+import { Avatar, Button, Card, CardLink, EmptyState, ErrorState, ProgressBar, ProgressRing, SectionHeader, Skeleton, StatCard } from '../components/ui';
 import { WeightDialog } from '../components/WeightDialog';
 import { useDashboard } from '../hooks/useDashboard';
 import { useStartWorkout } from '../hooks/useStartWorkout';
 import { useActiveSession } from '../hooks/useWorkouts';
 import { firstName, formatDuration, formatVolume, formatWeightDelta, greeting, kgToUnit, label, relativeDay, round, shortDate, weightValue } from '../utils/format';
 import { recordValue } from '../utils/records';
-import type { RecordType } from '../api/types';
-
-const today = () => new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
 
 export function Dashboard() {
   const { data, error, refetch } = useDashboard();
-  const active = useActiveSession().data;
-  const start = useStartWorkout();
   const [logWeight, setLogWeight] = useState(false);
 
-  if (!data) return error ? <div className="page"><ErrorState error={error} onRetry={() => void refetch()} /></div> : <Loading />;
+  if (!data) return error ? <ErrorState error={error} onRetry={() => void refetch()} /> : <HomeSkeleton />;
 
   const unit = data.user.unit;
-  const { week, today: t, weight } = data;
-  const activeGoal = data.dailyGoals.find((g) => g.key === 'active_minutes');
-  const todayKey = new Date().toLocaleDateString('en-CA');
-
   return (
-    <div className="page">
-      <PageHead
-        index="01"
-        kicker={`Today · ${today()}`}
-        title={
-          <>
-            {greeting()},
-            <br />
-            <span className="signal">{firstName(data.user.name)}.</span>
-          </>
-        }
-        actions={
-          <>
-            <Button onClick={() => setLogWeight(true)} icon="scale">
-              Log weight
-            </Button>
-            {active ? (
-              <ButtonLink to={`/app/session/${active.id}`} variant="primary" arrow>
-                Resume workout
-              </ButtonLink>
-            ) : (
-              <Button variant="primary" icon="play" loading={start.isPending} onClick={() => start.start()}>
-                Start workout
-              </Button>
-            )}
-          </>
-        }
-      />
-
-      <section className="sheet cols-4">
-        <div className="cell">
-          <Stat label="Active today" value={t.activeMinutes} unit="min" sub={activeGoal ? `Goal ${activeGoal.target} ${activeGoal.unit}` : undefined} />
-          {activeGoal && <Meter percent={(activeGoal.current / (activeGoal.target || 1)) * 100} ok={activeGoal.current >= activeGoal.target} label="Daily activity" />}
+    <div className="screen home">
+      <header className="home__head">
+        <div className="grow">
+          <p className="t-subhead c2">{greeting()},</p>
+          <h1 className="t-title1 clip">{firstName(data.user.name)} 👋</h1>
         </div>
-        <div className="cell">
-          <Stat label="This week" value={`${week.workouts}/${week.goal}`} unit="workouts" sub={week.workouts >= week.goal ? 'Weekly goal hit' : `${week.goal - week.workouts} to go`} />
-          <Meter percent={(week.workouts / (week.goal || 1)) * 100} ok={week.workouts >= week.goal} label="Weekly workouts" />
-        </div>
-        <div className="cell">
-          <Stat label="Week volume" value={formatVolume(week.volumeKg, unit).replace(` ${unit}`, '')} unit={unit} sub={`${week.sets} sets · ${formatDuration(week.durationSeconds)}`} />
-        </div>
-        <Link to="/app/progress?tab=weight" className="cell cell--link">
-          <Stat
-            label="Body weight"
-            value={weightValue(weight.currentKg, unit)}
-            unit={weight.currentKg != null ? unit : undefined}
-            sub={weight.change30dKg != null ? `${formatWeightDelta(weight.change30dKg, unit)} in 30 days` : 'Log your first weigh-in'}
-          />
-          {weight.progressPercent != null && <Meter percent={weight.progressPercent} label="Progress to target weight" />}
+        <Link to="/app/profile" aria-label="Open profile" className="home__avatar">
+          <Avatar name={data.user.name} size={46} />
         </Link>
-      </section>
+      </header>
 
-      <section className="sheet cols-3">
-        <div className="cell span-2">
-          <div className="cell__head">
-            <span className="label">
-              <span className="idx">02 / </span>This week, minutes trained
-            </span>
-            <span className="label">{week.workouts} sessions</span>
-          </div>
-          <BarChart bars={week.days.map((d) => ({ label: d.label, value: Math.round(d.durationSeconds / 60), hot: d.date === todayKey }))} format={(v) => `${v}m`} />
-        </div>
-        <div className="cell">
-          <div className="cell__head">
-            <span className="label">
-              <span className="idx">03 / </span>Daily goals
-            </span>
-          </div>
-          {data.dailyGoals.length ? (
-            <div style={{ display: 'grid', gap: 18 }}>
-              {data.dailyGoals.map((g) => (
-                <div key={g.key} style={{ display: 'grid', gap: 8 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                    <span>{g.label}</span>
-                    <span className="num muted">
-                      {round(g.current, 0)}/{g.target} {g.unit}
-                    </span>
-                  </div>
-                  <Meter percent={(g.current / (g.target || 1)) * 100} ok={g.current >= g.target} label={g.label} />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="muted">No daily goals yet.</p>
-          )}
-          <Link to="/app/progress?tab=goals" className="link" style={{ marginTop: 'auto', justifySelf: 'start' }}>
-            Manage goals
-          </Link>
-        </div>
-      </section>
-
-      <section className="sheet cols-2">
-        <div className="cell">
-          <div className="cell__head">
-            <span className="label">
-              <span className="idx">04 / </span>Weight trend
-            </span>
-            <Link to="/app/progress?tab=weight" className="label link">
-              Details
-            </Link>
-          </div>
-          {weight.trend.length > 1 ? (
-            <LineChart
-              height={200}
-              points={weight.trend.map((p) => ({ label: shortDate(p.date), value: round(kgToUnit(p.weightKg, unit), 1) }))}
-              target={weight.targetKg != null ? round(kgToUnit(weight.targetKg, unit), 1) : null}
-              format={(v) => `${round(v, 1)}`}
+      <div className="home__grid">
+        <div className="stack stack--lg">
+          <WeightCard data={data} unit={unit} onLog={() => setLogWeight(true)} />
+          <QuickActions onLogWeight={() => setLogWeight(true)} />
+          <div className="grid-4 home__stats">
+            <StatCard
+              icon="calendar"
+              label="This week"
+              value={data.week.workouts}
+              unit={`/ ${data.week.goal}`}
+              caption={data.week.workouts >= data.week.goal ? 'Weekly goal reached 🎉' : `${data.week.goal - data.week.workouts} to go`}
+              captionTone={data.week.workouts >= data.week.goal ? 'success' : undefined}
             />
-          ) : (
-            <Empty title="Not enough weigh-ins yet" action={<Button size="sm" icon="plus" onClick={() => setLogWeight(true)}>Log weight</Button>}>
-              Log your weight a couple of times to see the trend.
-            </Empty>
-          )}
-        </div>
-        <div className="cell">
-          <div className="cell__head">
-            <span className="label">
-              <span className="idx">05 / </span>Recent records
-            </span>
-            <Link to="/app/progress?tab=records" className="label link">
-              All records
-            </Link>
+            <StatCard icon="scale" label="Volume" value={formatVolume(data.totals.volumeKg, unit).split(' ')[0]} unit={unit} caption="Total lifted" tint="accent" />
+            <StatCard icon="dumbbell" label="Workouts" value={data.totals.workouts} caption={`${formatDuration(data.totals.durationSeconds)} trained`} tint="success" to="/app/history" />
+            <StatCard icon="trophy" label="Records" value={data.totals.personalRecords} caption="Personal bests" tint="warning" to="/app/progress?tab=records" />
           </div>
-          {data.recentRecords.length ? (
-            <div className="rows">
-              {data.recentRecords.slice(0, 5).map((r) => (
-                <div key={r.id} className="row" style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }}>
-                  <span style={{ display: 'grid', gap: 2, minWidth: 0 }}>
-                    <span className="row__title">{r.exerciseName}</span>
-                    <span className="row__meta">
-                      {label(r.type)} · {relativeDay(r.achievedAt)}
-                    </span>
-                  </span>
-                  <span className="tag tag--signal">{recordValue(r.type as RecordType, r.value, unit)}</span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <Empty title="No records yet">Finish a workout and your bests show up here.</Empty>
-          )}
+          <WeeklyActivity data={data} />
         </div>
-      </section>
 
-      <section className="section">
-        <div className="section__head">
-          <h2 className="section__title">Recent activity</h2>
-          <Link to="/app/history" className="label link">
-            Full history
-          </Link>
+        <div className="stack stack--lg">
+          <DailyGoals data={data} />
+          <RecentRecords data={data} unit={unit} />
+          <RecentActivity data={data} unit={unit} />
         </div>
-        {data.recentActivities.length ? (
-          <div className="rows">
-            {data.recentActivities.map((s, i) => (
-              <SessionRow key={s.id} s={s} unit={unit} index={i} />
-            ))}
-          </div>
-        ) : (
-          <Empty
-            title="Nothing logged yet"
-            action={
-              <Button variant="primary" icon="play" onClick={() => start.start()}>
-                Start your first workout
-              </Button>
-            }
-          >
-            Your workouts will line up here once you finish one.
-          </Empty>
-        )}
-      </section>
-
-      <section className="sheet cols-4">
-        <div className="cell cell--tight">
-          <Stat label="All-time workouts" value={data.totals.workouts} />
-        </div>
-        <div className="cell cell--tight">
-          <Stat label="Time trained" value={formatDuration(data.totals.durationSeconds)} />
-        </div>
-        <div className="cell cell--tight">
-          <Stat label="Total lifted" value={formatVolume(data.totals.volumeKg, unit)} />
-        </div>
-        <div className="cell cell--tight">
-          <Stat label="Personal records" value={data.totals.personalRecords} />
-        </div>
-      </section>
+      </div>
 
       {logWeight && <WeightDialog unit={unit} onClose={() => setLogWeight(false)} />}
+    </div>
+  );
+}
+
+function WeightCard({ data, unit, onLog }: { data: DashboardData; unit: WeightUnit; onLog: () => void }) {
+  const w = data.weight;
+  const trend = useMemo(() => w.trend.map((p) => ({ label: shortDate(p.date), value: round(kgToUnit(p.weightKg, unit), 1) })), [w.trend, unit]);
+
+  if (w.currentKg == null) {
+    return (
+      <Card>
+        <EmptyState
+          compact
+          icon="scale"
+          title="Track your weight"
+          message="Add your current and target weight to see your progress here."
+          action={
+            <Button size="md" onClick={onLog}>
+              Get started
+            </Button>
+          }
+        />
+      </Card>
+    );
+  }
+
+  const diff = w.differenceKg;
+  const reached = diff != null && Math.abs(diff) < 0.05;
+  const diffText = diff == null ? 'Set a target weight' : reached ? 'Target reached!' : `${formatWeightDelta(-diff, unit).replace(/^[+−-]/, '')} to ${diff > 0 ? 'lose' : 'gain'}`;
+  const down = (w.change30dKg ?? 0) <= 0;
+
+  return (
+    <CardLink to="/app/progress?tab=weight" label="Weight progress" className="weight-card">
+      <div className="row">
+        <div className="grow">
+          <span className="t-overline">Current weight</span>
+          <div className="weight-card__value">
+            <span className="t-metric">{weightValue(w.currentKg, unit)}</span>
+            <span className="t-headline c2">{unit}</span>
+          </div>
+          <div className="row" style={{ gap: 10, marginTop: 6 }}>
+            {w.change30dKg != null && (
+              <span className={`pill pill--${down ? 'success' : 'warning'}`}>
+                <Icon name={down ? 'trendDown' : 'trendUp'} size={14} strokeWidth={2.2} />
+                {formatWeightDelta(w.change30dKg, unit)} · 30d
+              </span>
+            )}
+            {w.bmi != null && <span className="t-caption c2">BMI {w.bmi}</span>}
+          </div>
+        </div>
+        {w.progressPercent != null && (
+          <ProgressRing progress={w.progressPercent} size={78} stroke={8} label="Progress to target weight">
+            <span className="t-headline w8">{w.progressPercent}%</span>
+          </ProgressRing>
+        )}
+      </div>
+      <div className="weight-card__chart">
+        <LineChart
+          height={170}
+          points={trend}
+          target={w.targetKg != null ? round(kgToUnit(w.targetKg, unit), 1) : null}
+          targetLabel={w.targetKg != null ? `Target ${weightValue(w.targetKg, unit)}` : undefined}
+          format={(v) => v.toFixed(1)}
+          emptyMessage="Log weight to see your trend"
+        />
+      </div>
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <span className="t-footnote c2">
+          Target <b className="w7" style={{ color: 'var(--text)' }}>{w.targetKg != null ? `${weightValue(w.targetKg, unit)} ${unit}` : '—'}</b>
+        </span>
+        <span className={`t-footnote w7 ${reached ? 'c-success' : 'c-primary'}`}>{diffText}</span>
+      </div>
+    </CardLink>
+  );
+}
+
+function QuickActions({ onLogWeight }: { onLogWeight: () => void }) {
+  const active = useActiveSession().data;
+  const start = useStartWorkout();
+  return (
+    <div className="grid-2">
+      {active ? (
+        <Link to={`/app/session/${active.id}`} className="quick quick--primary">
+          <Icon name="playFill" size={20} />
+          Resume workout
+        </Link>
+      ) : (
+        <button type="button" className="quick quick--primary" onClick={() => start.start({ name: 'Quick Workout' })} disabled={start.isPending}>
+          {start.isPending ? <span className="spinner" /> : <Icon name="addCircle" size={22} strokeWidth={2} />}
+          Start workout
+        </button>
+      )}
+      <button type="button" className="quick" onClick={onLogWeight}>
+        <Icon name="scale" size={22} strokeWidth={2} />
+        Log weight
+      </button>
+    </div>
+  );
+}
+
+function WeeklyActivity({ data }: { data: DashboardData }) {
+  const todayKey = new Date().toLocaleDateString('en-CA');
+  const bars = data.week.days.map((d) => ({ label: d.label.charAt(0), value: Math.round(d.durationSeconds / 60), hot: d.date === todayKey }));
+  const activeDays = data.week.days.filter((d) => d.workouts > 0).length;
+  return (
+    <Card>
+      <div className="card-head">
+        <div>
+          <h3 className="t-headline">Weekly activity</h3>
+          <p className="t-footnote c2">
+            {activeDays} active {activeDays === 1 ? 'day' : 'days'} · {formatDuration(data.week.durationSeconds)}
+          </p>
+        </div>
+        <Icon name="flame" size={24} strokeWidth={1.9} style={{ color: 'var(--streak)' }} />
+      </div>
+      <BarChart bars={bars} height={170} format={(v) => `${v}m`} emptyMessage="No workouts this week yet" />
+    </Card>
+  );
+}
+
+function DailyGoals({ data }: { data: DashboardData }) {
+  const done = data.dailyGoals.filter((g) => g.current >= g.target).length;
+  return (
+    <section className="stack">
+      <SectionHeader title="Today's goals" action="Manage" to="/app/progress?tab=goals" />
+      <Card className="stack goals-card">
+        <p className="t-footnote c2">
+          {done} of {data.dailyGoals.length} completed
+        </p>
+        {data.dailyGoals.map((g) => {
+          const complete = g.current >= g.target;
+          return (
+            <div key={g.key} className="goal-row">
+              <Icon name={complete ? 'checkCircle' : 'circle'} size={22} strokeWidth={2} className={complete ? 'c-success' : 'c3'} />
+              <div className="grow">
+                <div className="goal-row__text">
+                  <span className="t-subhead w6">{g.label}</span>
+                  {g.unit && (
+                    <span className="t-caption c2">
+                      {round(g.current, 0)}/{g.target} {g.unit}
+                    </span>
+                  )}
+                </div>
+                {g.target > 1 && <ProgressBar progress={(g.current / g.target) * 100} height={6} tone={complete ? 'success' : 'primary'} label={g.label} />}
+              </div>
+            </div>
+          );
+        })}
+      </Card>
+    </section>
+  );
+}
+
+function RecentRecords({ data, unit }: { data: DashboardData; unit: WeightUnit }) {
+  if (!data.recentRecords.length) return null;
+  return (
+    <section className="stack">
+      <SectionHeader title="New records" action="See all" to="/app/progress?tab=records" />
+      <div className="list-group__box">
+        {data.recentRecords.slice(0, 4).map((r) => (
+          <div key={r.id} className="list-row">
+            <span className="icon-chip icon-chip--sm icon-chip--warning">
+              <Icon name="trophy" size={16} strokeWidth={2} />
+            </span>
+            <span className="list-row__body">
+              <span className="list-row__text">
+                <span className="t-callout clip">{r.exerciseName}</span>
+                <span className="t-caption c3">
+                  {label(r.type)} · {relativeDay(r.achievedAt)}
+                </span>
+              </span>
+              <span className="t-subhead w7 c-primary">{recordValue(r.type as RecordType, r.value, unit)}</span>
+            </span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function RecentActivity({ data, unit }: { data: DashboardData; unit: WeightUnit }) {
+  const start = useStartWorkout();
+  return (
+    <section className="stack">
+      <SectionHeader title="Recent activity" action={data.recentActivities.length ? 'See all' : undefined} to="/app/history" />
+      {data.recentActivities.length === 0 ? (
+        <Card>
+          <EmptyState
+            compact
+            icon="dumbbell"
+            title="No workouts yet"
+            message="Your completed workouts will appear here."
+            action={
+              <Button size="md" onClick={() => start.start({ name: 'Quick Workout' })}>
+                Start a workout
+              </Button>
+            }
+          />
+        </Card>
+      ) : (
+        data.recentActivities.map((a) => <ActivityCard key={a.id} session={a} unit={unit} />)
+      )}
+    </section>
+  );
+}
+
+function HomeSkeleton() {
+  return (
+    <div className="screen">
+      <div className="row">
+        <div className="grow stack" style={{ gap: 8 }}>
+          <Skeleton width={120} height={14} />
+          <Skeleton width={180} height={28} />
+        </div>
+        <Skeleton width={46} height={46} radius={23} />
+      </div>
+      <Skeleton height={280} radius={20} />
+      <div className="grid-2">
+        <Skeleton height={56} radius={16} />
+        <Skeleton height={56} radius={16} />
+      </div>
+      <div className="grid-2">
+        <Skeleton height={118} radius={20} />
+        <Skeleton height={118} radius={20} />
+      </div>
     </div>
   );
 }

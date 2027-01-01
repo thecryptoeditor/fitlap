@@ -10,9 +10,10 @@ const W = 640;
 const PAD = { top: 16, right: 12, bottom: 26, left: 44 };
 
 /** Responsive line chart with an optional dashed target and a hover readout. */
-export function LineChart({ points, height = 220, target, format = (v) => String(v), area = true }: { points: LinePoint[]; height?: number; target?: number | null; format?: (v: number) => string; area?: boolean }) {
+export function LineChart({ points, height = 220, target, targetLabel, format = (v) => String(v), area = true, emptyMessage }: { points: LinePoint[]; height?: number; target?: number | null; targetLabel?: string; format?: (v: number) => string; area?: boolean; emptyMessage?: string }) {
   const [hover, setHover] = useState<number | null>(null);
   const clip = useId();
+  const fill = useId();
 
   const geo = useMemo(() => {
     const values = points.map((p) => p.value);
@@ -29,7 +30,12 @@ export function LineChart({ points, height = 220, target, format = (v) => String
     return { scale, x, y, xy, path, len: Math.ceil(len * 1.3) + 10, ih };
   }, [points, target, height]);
 
-  if (!points.length) return null;
+  if (!points.length)
+    return emptyMessage ? (
+      <div className="chart-empty" style={{ height }}>
+        {emptyMessage}
+      </div>
+    ) : null;
   const step = Math.max(1, Math.ceil(points.length / 6));
   const h = hover != null ? geo.xy[hover] : null;
 
@@ -45,6 +51,10 @@ export function LineChart({ points, height = 220, target, format = (v) => String
     <div className="chart">
       <svg viewBox={`0 0 ${W} ${height}`} onPointerMove={onMove} onPointerLeave={() => setHover(null)} role="img" aria-label="Line chart">
         <defs>
+          <linearGradient id={fill} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" className="area-stop-a" />
+            <stop offset="1" className="area-stop-b" />
+          </linearGradient>
           <clipPath id={clip}>
             <rect x={PAD.left} y={0} width={W - PAD.left - PAD.right} height={height} />
           </clipPath>
@@ -64,9 +74,18 @@ export function LineChart({ points, height = 220, target, format = (v) => String
             </text>
           ) : null,
         )}
-        {target != null && <line className="target" x1={PAD.left} x2={W - PAD.right} y1={geo.y(target)} y2={geo.y(target)} />}
+        {target != null && (
+          <>
+            <line className="target" x1={PAD.left} x2={W - PAD.right} y1={geo.y(target)} y2={geo.y(target)} />
+            {targetLabel && (
+              <text className="target-text" x={W - PAD.right} y={geo.y(target) - 6} textAnchor="end">
+                {targetLabel}
+              </text>
+            )}
+          </>
+        )}
         <g clipPath={`url(#${clip})`}>
-          {area && geo.xy.length > 1 && <path className="area" d={`${geo.path}L${geo.xy[geo.xy.length - 1].x},${PAD.top + geo.ih}L${geo.xy[0].x},${PAD.top + geo.ih}Z`} />}
+          {area && geo.xy.length > 1 && <path fill={`url(#${fill})`} d={`${geo.path}L${geo.xy[geo.xy.length - 1].x},${PAD.top + geo.ih}L${geo.xy[0].x},${PAD.top + geo.ih}Z`} />}
         </g>
         <path className="line line--draw" d={geo.path} style={{ ['--len' as string]: geo.len }} />
         {geo.xy.length === 1 && <circle className="hover-dot" cx={geo.xy[0].x} cy={geo.xy[0].y} r={4} />}

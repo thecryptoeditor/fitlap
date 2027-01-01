@@ -86,14 +86,14 @@ export function GoalDialog({ goal, onClose }: { goal: Goal | null; onClose: () =
         footer={
           <>
             {goal && (
-              <Button variant="danger" style={{ marginRight: 'auto' }} loading={remove.isPending} onClick={() => remove.mutate(goal.id, { onSuccess: () => (toast('Goal deleted', 'info'), onClose()), onError: (e) => setError(errorMessage(e)) })}>
+              <Button variant="ghost" size="md" className="c-danger sheet__left" loading={remove.isPending} onClick={() => remove.mutate(goal.id, { onSuccess: () => (toast('Goal deleted', 'info'), onClose()), onError: (e) => setError(errorMessage(e)) })}>
                 Delete
               </Button>
             )}
-            <Button variant="ghost" onClick={onClose}>
+            <Button variant="secondary" size="md" onClick={onClose}>
               Cancel
             </Button>
-            <Button variant="primary" loading={save.isPending} onClick={submit}>
+            <Button size="md" loading={save.isPending} onClick={submit}>
               {goal ? 'Save' : 'Create goal'}
             </Button>
           </>
@@ -101,7 +101,7 @@ export function GoalDialog({ goal, onClose }: { goal: Goal | null; onClose: () =
       >
         {!goal && (
           <div className="field">
-            <span className="label">Kind of goal</span>
+            <span className="t-footnote w6 c2 field-label">Kind of goal</span>
             <div className="goal-types">
               {GOAL_TYPES.map((t) => (
                 <button
@@ -115,10 +115,8 @@ export function GoalDialog({ goal, onClose }: { goal: Goal | null; onClose: () =
                     setError(null);
                   }}
                 >
-                  <span style={{ fontWeight: 600 }}>{GOAL_META[t].label}</span>
-                  <span className="muted" style={{ fontSize: 13 }}>
-                    {GOAL_META[t].description}
-                  </span>
+                  <span className="t-subhead w7">{GOAL_META[t].label}</span>
+                  <span className="t-footnote c2">{GOAL_META[t].description}</span>
                 </button>
               ))}
             </div>
@@ -126,11 +124,11 @@ export function GoalDialog({ goal, onClose }: { goal: Goal | null; onClose: () =
         )}
         {needsExercise && (
           <div className="field">
-            <span className="label">Exercise</span>
+            <span className="t-footnote w6 c2 field-label">Exercise</span>
             {goal ? (
-              <span style={{ fontWeight: 600 }}>{exercise?.name}</span>
+              <span className="t-headline">{exercise?.name}</span>
             ) : (
-              <Button onClick={() => setPicking(true)} icon="dumbbell" style={{ justifySelf: 'start' }}>
+              <Button variant="secondary" size="md" block onClick={() => setPicking(true)} icon="dumbbell">
                 {exercise ? exercise.name : 'Choose an exercise'}
               </Button>
             )}
@@ -142,28 +140,29 @@ export function GoalDialog({ goal, onClose }: { goal: Goal | null; onClose: () =
         </div>
         <TextField label="Title" placeholder="Optional, we'll write one" value={title} maxLength={100} onChange={(e) => setTitle(e.target.value)} />
         {error && (
-          <p className="field__error" role="alert">
+          <p className="t-footnote c-danger" role="alert">
             {error}
           </p>
         )}
         {goal && goal.status === 'active' && !goal.recurring && (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <Button size="sm" icon="check" onClick={() => setStatus('completed', 'Goal marked as done')}>
+            <Button size="sm" variant="secondary" icon="check" onClick={() => setStatus('completed', 'Goal marked as done')}>
               Mark as done
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setStatus('abandoned', 'Goal archived')}>
+            <Button size="sm" variant="secondary" onClick={() => setStatus('abandoned', 'Goal archived')}>
               Archive
             </Button>
           </div>
         )}
         {goal && goal.status !== 'active' && (
-          <Button size="sm" icon="repeat" style={{ justifySelf: 'start' }} onClick={() => setStatus('active', 'Goal reactivated')}>
+          <Button size="sm" variant="secondary" icon="repeat" style={{ justifySelf: 'start' }} onClick={() => setStatus('active', 'Goal reactivated')}>
             Make active again
           </Button>
         )}
       </Dialog>
       {picking && (
         <ExercisePicker
+          single
           onClose={() => setPicking(false)}
           onPick={(list) => {
             if (list[0]) setExercise({ id: list[0].id, name: list[0].name });

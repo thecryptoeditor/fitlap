@@ -4,7 +4,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, Button } from '../../components/ui';
+import { AppText, Button, LogoMark } from '../../components/ui';
 import type { RootScreenProps } from '../../navigation/types';
 
 const FEATURES = [
@@ -23,7 +23,7 @@ export function WelcomeScreen({ navigation }: RootScreenProps<'Welcome'>) {
       <View style={[styles.content, { paddingTop: insets.top + 60 }]}>
         <Animated.View entering={FadeInDown.duration(600)} style={styles.logo}>
           <LinearGradient colors={['#FF7A3D', '#FF3D54']} style={styles.logoInner}>
-            <MaterialCommunityIcons name="lightning-bolt" size={40} color="#FFFFFF" />
+            <LogoMark size={44} />
           </LinearGradient>
         </Animated.View>
         <Animated.View entering={FadeInDown.delay(120).duration(600)}>

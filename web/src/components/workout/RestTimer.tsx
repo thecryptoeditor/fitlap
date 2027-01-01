@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNow } from '../../hooks/useNow';
 import { formatClock } from '../../utils/format';
-import { Meter } from '../ui';
+import { Icon } from '../Icon';
+import { ProgressBar } from '../ui';
 
 export interface RestState {
   endsAt: number;
@@ -53,24 +54,23 @@ export function RestTimer({ rest, onChange }: { rest: RestState; onChange: (rest
 
   return createPortal(
     <div className="rest" role="timer" aria-live="polite">
-      <div className="rest__row">
-        <div>
-          <span className="label">{remaining === 0 ? 'Rest over. Next set.' : 'Rest'}</span>
-          <div className="rest__clock num">{formatClock(remaining)}</div>
+      <div className="row" style={{ gap: 10 }}>
+        <Icon name="stopwatch" size={22} strokeWidth={2} className="c-primary" />
+        <div className="grow">
+          <div className="t-caption c2">{remaining === 0 ? 'Rest over. Next set!' : 'Rest'}</div>
+          <div className="t-title3 w8 tnum">{formatClock(remaining)}</div>
         </div>
-        <div style={{ display: 'flex', gap: 6 }}>
-          <button type="button" className="btn btn--sm" onClick={() => adjust(-15)}>
-            −15s
-          </button>
-          <button type="button" className="btn btn--sm" onClick={() => adjust(15)}>
-            +15s
-          </button>
-          <button type="button" className="btn btn--sm btn--primary" onClick={() => onChange(null)}>
-            Skip
-          </button>
-        </div>
+        <button type="button" className="rest__btn" onClick={() => adjust(-15)} aria-label="Minus 15 seconds">
+          −15
+        </button>
+        <button type="button" className="rest__btn" onClick={() => adjust(15)} aria-label="Plus 15 seconds">
+          +15
+        </button>
+        <button type="button" className="rest__btn rest__btn--primary" onClick={() => onChange(null)} aria-label="Skip rest">
+          Skip
+        </button>
       </div>
-      <Meter percent={(remaining / rest.total) * 100} label="Rest remaining" />
+      <ProgressBar progress={(remaining / rest.total) * 100} height={4} label="Rest remaining" />
     </div>,
     document.body,
   );

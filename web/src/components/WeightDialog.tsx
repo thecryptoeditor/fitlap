@@ -44,18 +44,19 @@ export function WeightDialog({ unit, record, onClose }: { unit: WeightUnit; reco
         <>
           {record && (
             <Button
-              variant="danger"
-              style={{ marginRight: 'auto' }}
+              variant="ghost"
+              size="md"
+              className="c-danger sheet__left"
               loading={remove.isPending}
               onClick={() => remove.mutate(record.id, { onSuccess: () => (toast('Entry deleted', 'info'), onClose()), onError: (e) => setError(errorMessage(e)) })}
             >
               Delete
             </Button>
           )}
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="secondary" size="md" onClick={onClose}>
             Cancel
           </Button>
-          <Button variant="primary" loading={save.isPending} onClick={submit}>
+          <Button size="md" loading={save.isPending} onClick={submit}>
             Save
           </Button>
         </>
@@ -68,7 +69,7 @@ export function WeightDialog({ unit, record, onClose }: { unit: WeightUnit; reco
           submit();
         }}
       >
-        <TextField label="Weight" inputMode="decimal" suffix={unit} autoFocus value={value} onChange={(e) => (setValue(e.target.value), setError(null))} error={error} />
+        <TextField label="Weight" icon="scale" inputMode="decimal" suffix={unit} autoFocus value={value} onChange={(e) => (setValue(e.target.value), setError(null))} error={error} />
         <TextField label="When" type="datetime-local" value={when} max={localInput(new Date())} onChange={(e) => setWhen(e.target.value)} />
         <TextArea label="Note" value={note} maxLength={500} placeholder="Optional" onChange={(e) => setNote(e.target.value)} />
         <button type="submit" hidden />

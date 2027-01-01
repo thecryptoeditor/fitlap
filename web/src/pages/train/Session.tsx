@@ -7,12 +7,12 @@ import { useToast } from '../../components/Toast';
 import { ExercisePicker } from '../../components/workout/ExercisePicker';
 import { RestTimer, type RestState } from '../../components/workout/RestTimer';
 import { SetsCard } from '../../components/workout/SetsCard';
-import { Button, Confirm, Empty, ErrorState, Loading, PageHead, TextArea, TextField } from '../../components/ui';
+import { Button, Card, Confirm, EmptyState, ErrorState, LoadingState, ProgressBar, Screen, TextArea, TextField } from '../../components/ui';
 import { draftFromExercise, draftKey, useExerciseDraft, type DraftExercise } from '../../hooks/useExerciseDraft';
 import { useNow } from '../../hooks/useNow';
 import { useMe } from '../../hooks/useProfile';
 import { useCompleteSession, useDeleteSession, useSession, useStartSession, useUpdateSession } from '../../hooks/useWorkouts';
-import { formatClock, parseDecimal } from '../../utils/format';
+import { formatClock, formatVolume, parseDecimal } from '../../utils/format';
 
 type Mode = 'live' | 'edit' | 'log';
 
@@ -21,13 +21,8 @@ export function Session() {
   const { id } = useParams();
   const query = useSession(id ?? '');
   if (!id) return <Editor mode="log" session={null} />;
-  if (query.isLoading) return <Loading />;
-  if (!query.data)
-    return (
-      <div className="page">
-        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-      </div>
-    );
+  if (query.isLoading) return <LoadingState />;
+  if (!query.data) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   return <Editor key={query.data.id} mode={query.data.status === 'in_progress' ? 'live' : 'edit'} session={query.data} />;
 }
 
@@ -91,7 +86,15 @@ function Editor({ mode, session }: { mode: Mode; session: WorkoutSession | null 
     setSaveState('saving');
     try {
       const { items: i, name: n, notes: no } = latest.current;
-      await saveSession({ id: session.id, body: { name: n.trim() || session.name, notes: no, exercises: toPayload(i) }, silent: true });
+      await saveSession({
+        id: session.id,
+        body: {
+          name: n.trim() || session.name,
+          notes: no,
+          exercises: toPayload(i),
+        },
+        silent: true,
+      });
       if (!leaving.current) setSaveState(dirty.current ? 'pending' : 'idle');
     } catch {
       if (leaving.current) return;
@@ -158,7 +161,7 @@ function Editor({ mode, session }: { mode: Mode; session: WorkoutSession | null 
     remove.mutate(session.id, {
       onSuccess: () => {
         toast('Workout discarded', 'info');
-        navigate('/app/train', { replace: true });
+        void navigate('/app/train', { replace: true });
       },
       onError: (err) => {
         leaving.current = false;
@@ -175,12 +178,20 @@ function Editor({ mode, session }: { mode: Mode; session: WorkoutSession | null 
     if (timer.current) clearTimeout(timer.current);
     try {
       dirty.current = false;
-      await saveSession({ id: session.id, body: { name: name.trim() || session.name, notes, exercises: toPayload(items) }, silent: true });
+      await saveSession({
+        id: session.id,
+        body: {
+          name: name.trim() || session.name,
+          notes,
+          exercises: toPayload(items),
+        },
+        silent: true,
+      });
       const res = await complete.mutateAsync({ id: session.id });
       leaving.current = true;
       const prs = res.newRecords.length;
       toast(prs ? `Workout saved. ${prs} new record${prs === 1 ? '' : 's'}!` : 'Workout saved. Nice work.');
-      navigate(`/app/history/${session.id}?done=1`, { replace: true });
+      void navigate(`/app/history/${session.id}?done=1`, { replace: true });
     } catch (err) {
       dirty.current = true;
       toast(errorMessage(err), 'error');
@@ -194,18 +205,27 @@ function Editor({ mode, session }: { mode: Mode; session: WorkoutSession | null 
     if (durationSeconds <= 0) return toast('Enter how long the workout took', 'error');
     const when = new Date(startedAt);
     if (when.getTime() > Date.now()) return toast("The start time can't be in the future", 'error');
-    const body = { name: name.trim(), notes, startedAt: when.toISOString(), durationSeconds, exercises: toPayload(items) };
+    const body = {
+      name: name.trim(),
+      notes,
+      startedAt: when.toISOString(),
+      durationSeconds,
+      exercises: toPayload(items),
+    };
     try {
       if (mode === 'edit' && session) {
         await saveSession({ id: session.id, body });
         leaving.current = true;
         toast('Workout updated');
-        navigate(`/app/history/${session.id}`, { replace: true });
+        void navigate(`/app/history/${session.id}`, { replace: true });
       } else {
-        const created = await start.mutateAsync({ status: 'completed', ...body });
+        const created = await start.mutateAsync({
+          status: 'completed',
+          ...body,
+        });
         leaving.current = true;
         toast(created.records.length ? `Workout logged. ${created.records.length} new records!` : 'Workout logged');
-        navigate(`/app/history/${created.id}`, { replace: true });
+        void navigate(`/app/history/${created.id}`, { replace: true });
       }
     } catch (err) {
       toast(errorMessage(err), 'error');
@@ -213,94 +233,122 @@ function Editor({ mode, session }: { mode: Mode; session: WorkoutSession | null 
   };
 
   const busy = complete.isPending || update.isPending || start.isPending;
+  let doneReps = 0;
+  let doneVolume = 0;
+  for (const e of items)
+    for (const x of e.sets)
+      if (x.completed) {
+        doneReps += x.reps ?? 0;
+        doneVolume += (x.weightKg ?? 0) * (x.reps ?? 0);
+      }
+  const primary = live ? (
+    <Button block icon="flag" loading={busy} onClick={() => (totalSets > doneSets ? setConfirm('finish') : void finish())}>
+      Finish workout
+    </Button>
+  ) : (
+    <Button block icon="check" loading={busy} onClick={() => void saveRecord()}>
+      {mode === 'edit' ? 'Save changes' : 'Save workout'}
+    </Button>
+  );
 
   return (
-    <div className="page session-page">
-      <PageHead
-        back={live ? { to: '/app/train', label: 'Train' } : session ? { to: `/app/history/${session.id}`, label: 'Workout' } : { to: '/app/train', label: 'Train' }}
-        index={live ? 'LIVE' : undefined}
-        kicker={live ? `${doneSets} of ${totalSets} sets done` : mode === 'edit' ? 'Edit workout' : 'Log a past workout'}
-        title={live ? <span className="num session-clock">{formatClock(elapsed)}</span> : mode === 'edit' ? 'Edit workout' : 'Log workout'}
-        actions={
-          live ? (
-            <>
-              <Button variant="danger" onClick={() => setConfirm('discard')}>
-                Discard
-              </Button>
-              <Button variant="primary" icon="flag" loading={busy} onClick={() => (totalSets > doneSets ? setConfirm('finish') : void finish())}>
-                Finish workout
-              </Button>
-            </>
+    <Screen
+      back={live ? { to: '/app/train', label: 'Workout' } : session ? { to: `/app/history/${session.id}`, label: 'Workout' } : { to: '/app/train', label: 'Workout' }}
+      title={live ? name.trim() || 'Workout' : mode === 'edit' ? 'Edit workout' : 'Log workout'}
+      subtitle={live ? 'Workout in progress' : mode === 'log' ? 'Record a workout you already did' : undefined}
+      right={
+        live ? (
+          <Button variant="ghost" size="sm" className="c-danger" onClick={() => setConfirm('discard')}>
+            Discard
+          </Button>
+        ) : undefined
+      }
+    >
+      <div className="ws">
+        <aside className="ws__side">
+          <Card className="stack session-panel">
+            {live && (
+              <div className="session-panel__clock">
+                <span className="t-overline">Elapsed</span>
+                <span className="t-metric tnum">{formatClock(elapsed)}</span>
+              </div>
+            )}
+            {live && (
+              <div className="stack" style={{ gap: 8 }}>
+                <div className="row" style={{ justifyContent: 'space-between' }}>
+                  <span className="t-subhead w6">
+                    {doneSets} of {totalSets} sets
+                  </span>
+                  <span className="t-footnote c3">{totalSets ? Math.round((doneSets / totalSets) * 100) : 0}%</span>
+                </div>
+                <ProgressBar progress={totalSets ? (doneSets / totalSets) * 100 : 0} label="Sets done" />
+                <div className="tiles-3">
+                  <div className="mini-tile">
+                    <span className="t-headline tnum">{items.length}</span>
+                    <span className="t-caption c3">Exercises</span>
+                  </div>
+                  <div className="mini-tile">
+                    <span className="t-headline tnum">{doneReps}</span>
+                    <span className="t-caption c3">Reps</span>
+                  </div>
+                  <div className="mini-tile">
+                    <span className="t-headline tnum clip">{formatVolume(doneVolume, unit)}</span>
+                    <span className="t-caption c3">Volume</span>
+                  </div>
+                </div>
+              </div>
+            )}
+            <TextField label="Workout name" value={name} maxLength={100} onChange={(e) => (setName(e.target.value), markDirty())} />
+            {live ? (
+              <span className={`save-state t-caption ${saveState === 'error' ? 'c-danger' : 'c3'}`}>
+                <Icon name={saveState === 'error' ? 'cloudOff' : 'check'} size={14} strokeWidth={2.2} />
+                {saveState === 'error' ? 'Not saved. Retrying' : saveState === 'idle' ? 'All changes saved' : 'Saving'}
+              </span>
+            ) : (
+              <div className="form-row">
+                <TextField label="Date" type="datetime-local" value={startedAt} max={localInput(new Date())} onChange={(e) => (setStartedAt(e.target.value), markDirty())} />
+                <TextField label="Duration" inputMode="decimal" suffix="min" value={minutes} onChange={(e) => (setMinutes(e.target.value.replace(/[^0-9.,]/g, '')), markDirty())} />
+              </div>
+            )}
+          </Card>
+          <Card className="stack ws-last" style={{ gap: 16 }}>
+            <TextArea label="Workout notes" placeholder="How did it feel?" value={notes} maxLength={2000} onChange={(e) => (setNotes(e.target.value), markDirty())} />
+            <div className="wide-only">{primary}</div>
+          </Card>
+        </aside>
+
+        <div className="ws__main">
+          {items.length === 0 ? (
+            <Card>
+              <EmptyState compact icon="dumbbell" title="No exercises yet" message="Add exercises from the library to start logging sets." />
+            </Card>
           ) : (
-            <Button variant="primary" icon="check" loading={busy} onClick={() => void saveRecord()}>
-              {mode === 'edit' ? 'Save changes' : 'Save workout'}
-            </Button>
-          )
-        }
-      />
-
-      <section className="sheet cols-3">
-        <div className={`cell cell--tight ${live ? 'span-2' : ''}`}>
-          <TextField label="Workout name" value={name} maxLength={100} onChange={(e) => (setName(e.target.value), markDirty())} />
-        </div>
-        {live ? (
-          <div className="cell cell--tight" style={{ justifyContent: 'center' }}>
-            <span className={`label ${saveState === 'error' ? 'danger' : ''}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-              <span className="dot" style={{ background: saveState === 'error' ? 'var(--danger)' : saveState === 'idle' ? 'var(--ok)' : 'var(--signal)' }} />
-              {saveState === 'error' ? 'Not saved. Retrying' : saveState === 'idle' ? 'All changes saved' : 'Saving'}
-            </span>
-          </div>
-        ) : (
-          <>
-            <div className="cell cell--tight">
-              <TextField label="Started" type="datetime-local" value={startedAt} max={localInput(new Date())} onChange={(e) => (setStartedAt(e.target.value), markDirty())} />
-            </div>
-            <div className="cell cell--tight">
-              <TextField label="Duration" inputMode="decimal" suffix="min" value={minutes} onChange={(e) => (setMinutes(e.target.value.replace(/[^0-9.,]/g, '')), markDirty())} />
-            </div>
-          </>
-        )}
-      </section>
-
-      <section className="section">
-        {items.length === 0 ? (
-          <Empty
-            title="No exercises yet"
-            action={
-              <Button variant="primary" icon="plus" onClick={() => setPicking(true)}>
-                Add exercises
-              </Button>
-            }
-          >
-            Pick exercises from the library to start logging sets.
-          </Empty>
-        ) : (
-          items.map((e, i) => (
-            <SetsCard
-              key={e.key}
-              item={e}
-              index={i}
-              count={items.length}
-              unit={unit}
-              mode={live ? 'live' : 'log'}
-              previous={session?.previous[e.exerciseId]?.sets}
-              onChangeSet={(si, s) => actions.setSet(e.key, si, s)}
-              onToggleSet={(si) => toggleSet(e, si)}
-              onAddSet={() => actions.addSet(e.key, !live)}
-              onRemoveSet={(si) => actions.removeSet(e.key, si)}
-              onNotes={(t) => actions.setNotes(e.key, t)}
-              onMove={(d) => actions.move(e.key, d)}
-              onRemove={() => actions.remove(e.key)}
-            />
-          ))
-        )}
-        {items.length > 0 && (
+            items.map((e, i) => (
+              <SetsCard
+                key={e.key}
+                item={e}
+                index={i}
+                count={items.length}
+                unit={unit}
+                mode={live ? 'live' : 'log'}
+                previous={session?.previous[e.exerciseId]?.sets}
+                onChangeSet={(si, s) => actions.setSet(e.key, si, s)}
+                onToggleSet={(si) => toggleSet(e, si)}
+                onAddSet={() => actions.addSet(e.key, !live)}
+                onRemoveSet={(si) => actions.removeSet(e.key, si)}
+                onNotes={(t) => actions.setNotes(e.key, t)}
+                onMove={(d) => actions.move(e.key, d)}
+                onRemove={() => actions.remove(e.key)}
+              />
+            ))
+          )}
           <button type="button" className="add-exercise" onClick={() => setPicking(true)}>
-            <Icon name="plus" /> Add exercises
+            <Icon name="addCircle" size={20} strokeWidth={2} /> Add exercises
           </button>
-        )}
-        <TextArea label="Workout notes" placeholder="How did it feel?" value={notes} maxLength={2000} onChange={(e) => (setNotes(e.target.value), markDirty())} />
-      </section>
+        </div>
+      </div>
+
+      <div className="sticky-footer narrow-only">{primary}</div>
 
       {live && rest && <RestTimer rest={rest} onChange={setRest} />}
       {picking && (
@@ -313,7 +361,15 @@ function Editor({ mode, session }: { mode: Mode; session: WorkoutSession | null 
         />
       )}
       {confirm === 'discard' && (
-        <Confirm title="Discard workout?" message="This workout and everything logged in it will be deleted." confirmLabel="Discard" danger busy={remove.isPending} onConfirm={discard} onClose={() => setConfirm(null)} />
+        <Confirm
+          title="Discard workout?"
+          message="This workout and everything logged in it will be deleted."
+          confirmLabel="Discard"
+          danger
+          busy={remove.isPending}
+          onConfirm={discard}
+          onClose={() => setConfirm(null)}
+        />
       )}
       {confirm === 'finish' && (
         <Confirm
@@ -328,6 +384,6 @@ function Editor({ mode, session }: { mode: Mode; session: WorkoutSession | null 
       {blocker.state === 'blocked' && (
         <Confirm title="Discard changes?" message="Your changes to this workout will be lost." confirmLabel="Discard" danger onConfirm={() => blocker.proceed()} onClose={() => blocker.reset()} />
       )}
-    </div>
+    </Screen>
   );
 }
