@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { AppText, Button, Screen, TextField, type TextInputHandle } from '../../components/ui';
+import { AppText, Button, LogoBadge, Screen, TextField, type TextInputHandle } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useForm } from '../../hooks/useForm';
 import type { RootScreenProps } from '../../navigation/types';
@@ -31,7 +31,7 @@ export function LoginScreen({ navigation }: RootScreenProps<'Login'>) {
   };
 
   return (
-    <Screen underHeader keyboard title="Welcome back" subtitle="Log in to continue your progress.">
+    <Screen underHeader keyboard leading={<LogoBadge />} title="Welcome back" subtitle="Log in to continue your progress.">
       <View style={styles.form}>
         <TextField
           label="Email"

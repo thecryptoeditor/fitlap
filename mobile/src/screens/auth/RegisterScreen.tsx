@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { AppText, Button, ProgressBar, Screen, TextField, type TextInputHandle } from '../../components/ui';
+import { AppText, Button, LogoBadge, ProgressBar, Screen, TextField, type TextInputHandle } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useForm } from '../../hooks/useForm';
 import type { RootScreenProps } from '../../navigation/types';
@@ -39,7 +39,7 @@ export function RegisterScreen({ navigation }: RootScreenProps<'Register'>) {
   };
 
   return (
-    <Screen underHeader keyboard title="Create account" subtitle="Start tracking your fitness journey today.">
+    <Screen underHeader keyboard leading={<LogoBadge />} title="Create account" subtitle="Start tracking your fitness journey today.">
       <View style={styles.form}>
         <TextField
           label="Name"
