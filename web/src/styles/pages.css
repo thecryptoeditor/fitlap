@@ -761,10 +761,10 @@
   border-top: 1px solid var(--border);
 }
 .accents {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  justify-items: center;
 }
 .accent {
   display: grid;
@@ -824,4 +824,52 @@
 }
 .sheet__left {
   margin-right: auto;
+}
+
+/* ───────── Live session panel ───────── */
+
+.session-panel {
+  gap: 16px;
+}
+.session-panel__clock {
+  display: grid;
+  gap: 2px;
+}
+.session-panel__clock .t-metric {
+  font-size: 44px;
+  line-height: 1;
+}
+.summary-card--grid {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  row-gap: 16px;
+}
+@media (max-width: 1099px) {
+  .summary-card--grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.tips {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.tips li {
+  position: relative;
+  padding-left: 18px;
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--text-2);
+}
+.tips li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary);
 }

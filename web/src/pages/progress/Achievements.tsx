@@ -12,7 +12,7 @@ export function Achievements() {
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
 
   return (
-    <Screen narrow back={{ to: '/app/progress?tab=records', label: 'Progress' }} title="Achievements" subtitle="Every personal record you've set">
+    <Screen back={{ to: '/app/progress?tab=records', label: 'Progress' }} title="Achievements" subtitle="Every personal record you've set">
       {q.isLoading ? (
         <LoadingState />
       ) : !q.data ? (
@@ -22,7 +22,7 @@ export function Achievements() {
           <EmptyState icon="trophy" title="No achievements yet" message="Beat one of your previous bests and it will be recorded here." />
         </Card>
       ) : (
-        <div className="stack">
+        <div className="card-grid">
           {items.map((r) => {
             const gain = r.previousValue != null ? r.value - r.previousValue : null;
             return (

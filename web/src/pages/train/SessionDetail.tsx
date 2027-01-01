@@ -43,7 +43,10 @@ export function SessionDetail() {
       },
     });
 
-  const time = new Date(s.startedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const time = new Date(s.startedAt).toLocaleTimeString(undefined, {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
   const stats = [
     { label: 'Duration', value: formatDuration(s.durationSeconds) },
     { label: 'Sets', value: String(s.totalSets) },
@@ -53,7 +56,6 @@ export function SessionDetail() {
 
   return (
     <Screen
-      narrow
       back={{ to: '/app/history', label: 'History' }}
       title={s.name}
       subtitle={`${longDate(s.startedAt)} · ${time}`}
@@ -61,81 +63,87 @@ export function SessionDetail() {
     >
       {justFinished && <CelebrationCard records={s.records.length} sets={s.totalSets} />}
 
-      <Card className="summary-card">
-        {stats.map((x) => (
-          <div key={x.label}>
-            <div className="t-title3 w8 clip">{x.value}</div>
-            <div className="t-caption c3">{x.label}</div>
-          </div>
-        ))}
-      </Card>
-
-      {s.records.length > 0 && (
-        <ListGroup title="Personal records">
-          {s.records.map((r) => (
-            <ListRow
-              key={r.id}
-              icon="trophy"
-              tint="warning"
-              title={r.exerciseName}
-              subtitle={`${RECORD_LABEL[r.type]}${r.previousValue != null ? ` · was ${recordValue(r.type, r.previousValue, unit)}` : ''}`}
-              right={<span className="t-subhead w7 c-primary">{recordValue(r.type, r.value, unit)}</span>}
-            />
-          ))}
-        </ListGroup>
-      )}
-
-      <section className="stack">
-        <SectionHeader title="Exercises" />
-        {s.exercises.map((e) => {
-          const done = e.sets.filter((x) => x.completed);
-          return (
-            <Card key={e.id} className="stack">
-              <Link to={`/app/progress/exercise/${e.exerciseId}`} className="row">
-                <span className="icon-chip icon-chip--primary" style={{ width: 36, height: 36, borderRadius: 11 }}>
-                  <Icon name={categoryIcon(e.category)} size={18} strokeWidth={2} />
-                </span>
-                <span className="grow">
-                  <span className="t-headline clip" style={{ display: 'block' }}>
-                    {e.exerciseName}
-                  </span>
-                  <span className="t-caption c3">
-                    {label(e.category)} · {done.length} sets
-                  </span>
-                </span>
-                <Icon name="chevronRight" size={18} className="c3" />
-              </Link>
-              <div className="done-sets">
-                {done.map((set, si) => (
-                  <div key={si} className="row" style={{ gap: 10 }}>
-                    <span className="set-badge is-done">{si + 1}</span>
-                    <span className="t-subhead tnum">{describeSet(set, e.exerciseType, unit)}</span>
-                  </div>
-                ))}
+      <div className="ws">
+        <aside className="ws__side">
+          <Card className="summary-card summary-card--grid">
+            {stats.map((x) => (
+              <div key={x.label}>
+                <div className="t-title3 w8 clip">{x.value}</div>
+                <div className="t-caption c3">{x.label}</div>
               </div>
-              {e.notes && <p className="t-footnote c2">{e.notes}</p>}
+            ))}
+          </Card>
+          {s.notes && (
+            <Card className="stack ws-last" style={{ gap: 4 }}>
+              <span className="t-overline">Notes</span>
+              <p className="t-subhead">{s.notes}</p>
             </Card>
-          );
-        })}
-      </section>
+          )}
+          <div className="stack ws-last" style={{ gap: 10 }}>
+            <Button block icon="repeat" loading={repeat.isPending} onClick={doRepeat}>
+              Do it again
+            </Button>
+            <Button variant="secondary" size="md" block icon="layers" onClick={() => setNaming(s.name)}>
+              Save as template
+            </Button>
+            <Button variant="ghost" size="md" block className="c-danger" icon="trash" onClick={() => setDeleting(true)}>
+              Delete workout
+            </Button>
+          </div>
+        </aside>
 
-      {s.notes && (
-        <Card className="stack" style={{ gap: 4 }}>
-          <span className="t-overline">Notes</span>
-          <p className="t-subhead">{s.notes}</p>
-        </Card>
-      )}
+        <div className="ws__main">
+          {s.records.length > 0 && (
+            <ListGroup title={`Personal records · ${s.records.length}`}>
+              {s.records.map((r) => (
+                <ListRow
+                  key={r.id}
+                  icon="trophy"
+                  tint="warning"
+                  title={r.exerciseName}
+                  subtitle={`${RECORD_LABEL[r.type]}${r.previousValue != null ? ` · was ${recordValue(r.type, r.previousValue, unit)}` : ''}`}
+                  right={<span className="t-subhead w7 c-primary">{recordValue(r.type, r.value, unit)}</span>}
+                />
+              ))}
+            </ListGroup>
+          )}
 
-      <div className="stack">
-        <Button block icon="repeat" loading={repeat.isPending} onClick={doRepeat}>
-          Do it again
-        </Button>
-        <Button variant="secondary" size="md" block icon="layers" onClick={() => setNaming(s.name)}>
-          Save as template
-        </Button>
-        <Button variant="ghost" size="md" block className="c-danger" icon="trash" onClick={() => setDeleting(true)}>
-          Delete workout
-        </Button>
+          <section className="stack">
+            <SectionHeader title="Exercises" />
+            <div className="cards-2">
+              {s.exercises.map((e) => {
+                const done = e.sets.filter((x) => x.completed);
+                return (
+                  <Card key={e.id} className="stack">
+                    <Link to={`/app/progress/exercise/${e.exerciseId}`} className="row">
+                      <span className="icon-chip icon-chip--primary" style={{ width: 36, height: 36, borderRadius: 11 }}>
+                        <Icon name={categoryIcon(e.category)} size={18} strokeWidth={2} />
+                      </span>
+                      <span className="grow">
+                        <span className="t-headline clip" style={{ display: 'block' }}>
+                          {e.exerciseName}
+                        </span>
+                        <span className="t-caption c3">
+                          {label(e.category)} · {done.length} sets
+                        </span>
+                      </span>
+                      <Icon name="chevronRight" size={18} className="c3" />
+                    </Link>
+                    <div className="done-sets">
+                      {done.map((set, si) => (
+                        <div key={si} className="row" style={{ gap: 10 }}>
+                          <span className="set-badge is-done">{si + 1}</span>
+                          <span className="t-subhead tnum">{describeSet(set, e.exerciseType, unit)}</span>
+                        </div>
+                      ))}
+                    </div>
+                    {e.notes && <p className="t-footnote c2">{e.notes}</p>}
+                  </Card>
+                );
+              })}
+            </div>
+          </section>
+        </div>
       </div>
 
       {deleting && (
@@ -172,7 +180,10 @@ export function SessionDetail() {
                 onClick={() =>
                   template.mutate(
                     { id: s.id, name: naming.trim() || undefined },
-                    { onSuccess: (w) => (toast(`Saved "${w.name}" as a template`), setNaming(null)), onError: (e) => toast(errorMessage(e), 'error') },
+                    {
+                      onSuccess: (w) => (toast(`Saved "${w.name}" as a template`), setNaming(null)),
+                      onError: (e) => toast(errorMessage(e), 'error'),
+                    },
                   )
                 }
               >

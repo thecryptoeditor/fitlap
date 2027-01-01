@@ -35,7 +35,7 @@ export function WeightHistory() {
   }
 
   return (
-    <Screen narrow back={{ to: '/app/progress', label: 'Progress' }} title="Weight history" subtitle="Tap an entry to edit or delete it" right={<IconButton icon="addCircle" label="Log weight" size={44} onClick={() => setEditing('new')} />}>
+    <Screen back={{ to: '/app/progress', label: 'Progress' }} title="Weight history" subtitle="Tap an entry to edit or delete it" right={<IconButton icon="addCircle" label="Log weight" size={44} onClick={() => setEditing('new')} />}>
       {q.isLoading ? (
         <LoadingState />
       ) : !q.data ? (
@@ -45,13 +45,15 @@ export function WeightHistory() {
           <EmptyState icon="scale" title="No weigh-ins yet" message="Your weight entries will be listed here." action={<Button size="md" onClick={() => setEditing('new')}>Log weight</Button>} />
         </Card>
       ) : (
-        groups.map((g) => (
-          <ListGroup key={g.month} title={g.month}>
-            {g.items.map((w) => (
-              <WeightRow key={w.id} w={w} unit={unit} onClick={() => setEditing(w)} />
-            ))}
-          </ListGroup>
-        ))
+        <div className="masonry">
+          {groups.map((g) => (
+            <ListGroup key={g.month} title={g.month}>
+              {g.items.map((w) => (
+                <WeightRow key={w.id} w={w} unit={unit} onClick={() => setEditing(w)} />
+              ))}
+            </ListGroup>
+          ))}
+        </div>
       )}
       {q.hasNextPage && (
         <Button variant="secondary" size="md" loading={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()}>

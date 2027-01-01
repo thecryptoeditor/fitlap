@@ -121,6 +121,87 @@
 .screen--narrow {
   max-width: 680px;
 }
+
+/* Desktop workspace: main column plus a side panel that stays in view.
+   Below 1100px it stacks, side panel first, like the phone layout. */
+.ws {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.ws__main,
+.ws__side {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  min-width: 0;
+}
+@media (min-width: 1100px) {
+  .ws {
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 24px;
+  }
+  .ws > .ws__main {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .ws > .ws__side {
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: 24px;
+  }
+  .ws--left {
+    grid-template-columns: 340px minmax(0, 1fr);
+  }
+  .ws--left > .ws__main {
+    grid-column: 2;
+  }
+  .ws--left > .ws__side {
+    grid-column: 1;
+  }
+  .narrow-only {
+    display: none !important;
+  }
+}
+@media (max-width: 1099px) {
+  .wide-only {
+    display: none !important;
+  }
+  /* Let side panel pieces join the page flow so .ws-last can move them to the end. */
+  .ws > .ws__side,
+  .ws > .ws__main {
+    display: contents;
+  }
+  .ws-last {
+    order: 1;
+  }
+}
+
+/* Card layouts that use the width on desktop and stack on a phone. */
+.cards-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.cards-2 > .span-all {
+  grid-column: 1 / -1;
+}
+@media (max-width: 800px) {
+  .cards-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.masonry {
+  columns: 2 380px;
+  column-gap: 16px;
+}
+.masonry > * {
+  break-inside: avoid;
+  margin-bottom: 16px;
+}
 @keyframes screen-in {
   from {
     opacity: 0;

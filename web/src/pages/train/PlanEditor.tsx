@@ -68,7 +68,16 @@ function Editor({ workout }: { workout: Workout | null }) {
           name: name.trim(),
           notes,
           isTemplate,
-          exercises: items.map((e) => ({ exercise: e.exerciseId, notes: e.notes, sets: e.sets.map(({ reps, weightKg, durationSeconds, restSeconds }) => ({ reps, weightKg, durationSeconds, restSeconds })) })),
+          exercises: items.map((e) => ({
+            exercise: e.exerciseId,
+            notes: e.notes,
+            sets: e.sets.map(({ reps, weightKg, durationSeconds, restSeconds }) => ({
+              reps,
+              weightKg,
+              durationSeconds,
+              restSeconds,
+            })),
+          })),
         },
       },
       {
@@ -84,7 +93,6 @@ function Editor({ workout }: { workout: Workout | null }) {
 
   return (
     <Screen
-      narrow
       back={{ to: '/app/train', label: 'Workout' }}
       title={workout ? 'Edit workout' : 'New workout'}
       right={
@@ -93,57 +101,73 @@ function Editor({ workout }: { workout: Workout | null }) {
         </Button>
       }
     >
-      <Card className="form">
-        <TextField label="Name" placeholder="e.g. Push day" value={name} maxLength={100} error={nameError} onChange={(e) => (setName(e.target.value), setNameError(null), markDirty())} />
-        <TextArea label="Notes" placeholder="Optional" value={notes} maxLength={2000} onChange={(e) => (setNotes(e.target.value), markDirty())} />
-      </Card>
-
-      <ListGroup footer="Templates are starting points you copy from. They show under the Templates filter.">
-        <ListRow icon="layers" tint="accent" title="Save as template" right={<Switch label="Save as template" checked={isTemplate} onChange={(v) => (setIsTemplate(v), markDirty())} />} />
-      </ListGroup>
-
-      <section className="stack">
-        <SectionHeader title="Exercises" />
-        {items.length > 0 && <p className="t-footnote c2" style={{ marginTop: -4 }}>{items.length} exercises · {items.reduce((n, e) => n + e.sets.length, 0)} target sets</p>}
-        {items.length === 0 ? (
-          <Card>
-            <EmptyState
-              compact
-              icon="dumbbell"
-              title="No exercises yet"
-              message="Add exercises and set your target reps and weights."
-              action={
-                <Button size="md" icon="plus" onClick={() => setPicking(true)}>
-                  Add exercises
-                </Button>
-              }
-            />
+      <div className="ws">
+        <aside className="ws__side">
+          <Card className="form">
+            <TextField label="Name" placeholder="e.g. Push day" value={name} maxLength={100} error={nameError} onChange={(e) => (setName(e.target.value), setNameError(null), markDirty())} />
+            <TextArea label="Notes" placeholder="Optional" value={notes} maxLength={2000} onChange={(e) => (setNotes(e.target.value), markDirty())} />
           </Card>
-        ) : (
-          items.map((e, i) => (
-            <SetsCard
-              key={e.key}
-              item={e}
-              index={i}
-              count={items.length}
-              unit={unit}
-              mode="plan"
-              onChangeSet={(si, s) => actions.setSet(e.key, si, s)}
-              onToggleSet={() => undefined}
-              onAddSet={() => actions.addSet(e.key)}
-              onRemoveSet={(si) => actions.removeSet(e.key, si)}
-              onNotes={(t) => actions.setNotes(e.key, t)}
-              onMove={(d) => actions.move(e.key, d)}
-              onRemove={() => actions.remove(e.key)}
-            />
-          ))
-        )}
-        {items.length > 0 && (
-          <button type="button" className="add-exercise" onClick={() => setPicking(true)}>
-            <Icon name="addCircle" size={20} strokeWidth={2} /> Add exercises
-          </button>
-        )}
-      </section>
+
+          <ListGroup footer="Templates are starting points you copy from. They show under the Templates filter.">
+            <ListRow icon="layers" tint="accent" title="Save as template" right={<Switch label="Save as template" checked={isTemplate} onChange={(v) => (setIsTemplate(v), markDirty())} />} />
+          </ListGroup>
+          {items.length > 0 && (
+            <Card className="tiles-3" style={{ gridTemplateColumns: '1fr 1fr' }}>
+              <div className="mini-tile">
+                <span className="t-headline tnum">{items.length}</span>
+                <span className="t-caption c3">Exercises</span>
+              </div>
+              <div className="mini-tile">
+                <span className="t-headline tnum">{items.reduce((n, e) => n + e.sets.length, 0)}</span>
+                <span className="t-caption c3">Sets</span>
+              </div>
+            </Card>
+          )}
+        </aside>
+        <div className="ws__main">
+          <section className="stack">
+            <SectionHeader title="Exercises" />
+            {items.length === 0 ? (
+              <Card>
+                <EmptyState
+                  compact
+                  icon="dumbbell"
+                  title="No exercises yet"
+                  message="Add exercises and set your target reps and weights."
+                  action={
+                    <Button size="md" icon="plus" onClick={() => setPicking(true)}>
+                      Add exercises
+                    </Button>
+                  }
+                />
+              </Card>
+            ) : (
+              items.map((e, i) => (
+                <SetsCard
+                  key={e.key}
+                  item={e}
+                  index={i}
+                  count={items.length}
+                  unit={unit}
+                  mode="plan"
+                  onChangeSet={(si, s) => actions.setSet(e.key, si, s)}
+                  onToggleSet={() => undefined}
+                  onAddSet={() => actions.addSet(e.key)}
+                  onRemoveSet={(si) => actions.removeSet(e.key, si)}
+                  onNotes={(t) => actions.setNotes(e.key, t)}
+                  onMove={(d) => actions.move(e.key, d)}
+                  onRemove={() => actions.remove(e.key)}
+                />
+              ))
+            )}
+            {items.length > 0 && (
+              <button type="button" className="add-exercise" onClick={() => setPicking(true)}>
+                <Icon name="addCircle" size={20} strokeWidth={2} /> Add exercises
+              </button>
+            )}
+          </section>
+        </div>
+      </div>
 
       {picking && (
         <ExercisePicker
@@ -154,7 +178,16 @@ function Editor({ workout }: { workout: Workout | null }) {
           }}
         />
       )}
-      {blocker.state === 'blocked' && <Confirm title="Discard changes?" message="Your unsaved changes to this workout will be lost." confirmLabel="Discard" danger onConfirm={() => blocker.proceed()} onClose={() => blocker.reset()} />}
+      {blocker.state === 'blocked' && (
+        <Confirm
+          title="Discard changes?"
+          message="Your unsaved changes to this workout will be lost."
+          confirmLabel="Discard"
+          danger
+          onConfirm={() => blocker.proceed()}
+          onClose={() => blocker.reset()}
+        />
+      )}
     </Screen>
   );
 }

@@ -50,10 +50,7 @@ export function ExerciseDetail() {
     );
 
   return (
-    <Screen
-      back={{ to: '/app/library', label: 'Exercises' }}
-      right={<IconButton icon={ex.isFavourite ? 'heartFill' : 'heart'} label={ex.isFavourite ? 'Remove from favourites' : 'Add to favourites'} tone="soft" size={40} className={ex.isFavourite ? 'c-danger' : undefined} onClick={toggleFav} />}
-    >
+    <Screen back={{ to: '/app/library', label: 'Exercises' }}>
       <div className="detail">
         <div className="detail__media">
           <ExerciseIllustration category={ex.category} imageUrl={ex.imageUrl} size="100%" radius={24} style={{ aspectRatio: '16 / 10' }} />
@@ -65,7 +62,10 @@ export function ExerciseDetail() {
             <Badge label={label(ex.type)} tone="accent" />
             {ex.isCustom && <Badge label="Custom" tone="info" />}
           </div>
-          <h1 className="t-title1">{ex.name}</h1>
+          <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <h1 className="t-title1">{ex.name}</h1>
+            <IconButton icon={ex.isFavourite ? 'heartFill' : 'heart'} label={ex.isFavourite ? 'Remove from favourites' : 'Add to favourites'} tone="soft" size={40} className={ex.isFavourite ? 'c-danger' : undefined} onClick={toggleFav} />
+          </div>
           {ex.description && <p className="t-callout c2">{ex.description}</p>}
           <div className="detail__stats">
             {stats.map((x) => (

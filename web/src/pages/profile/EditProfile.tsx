@@ -25,20 +25,30 @@ export function EditProfile() {
   };
 
   return (
-    <Screen narrow back={{ to: '/app/profile', label: 'Profile' }} title="Edit profile">
-      <Card className="stack" style={{ gap: 16 }}>
-        <h2 className="t-headline">Personal</h2>
-        <ProfileFields form={form} fields={['name', 'dateOfBirth', 'gender', 'heightCm']} />
-      </Card>
-      <Card className="stack" style={{ gap: 16 }}>
-        <h2 className="t-headline">Body</h2>
-        <ProfileFields form={form} fields={['unit', 'currentWeight', 'targetWeight']} />
-      </Card>
-      <Card className="stack" style={{ gap: 16 }}>
-        <h2 className="t-headline">Fitness</h2>
-        <ProfileFields form={form} fields={['fitnessLevel', 'fitnessGoals', 'preferredWorkoutType', 'weeklyWorkoutGoal']} />
-      </Card>
-      <div className="sticky-footer">
+    <Screen
+      back={{ to: '/app/profile', label: 'Profile' }}
+      title="Edit profile"
+      right={
+        <Button size="md" className="wide-only" loading={update.isPending} onClick={save}>
+          Save changes
+        </Button>
+      }
+    >
+      <div className="cards-2">
+        <Card className="stack" style={{ gap: 16 }}>
+          <h2 className="t-headline">Personal</h2>
+          <ProfileFields form={form} fields={['name', 'dateOfBirth', 'gender', 'heightCm']} />
+        </Card>
+        <Card className="stack" style={{ gap: 16 }}>
+          <h2 className="t-headline">Body</h2>
+          <ProfileFields form={form} fields={['unit', 'currentWeight', 'targetWeight']} />
+        </Card>
+        <Card className="stack span-all" style={{ gap: 16 }}>
+          <h2 className="t-headline">Fitness</h2>
+          <ProfileFields form={form} fields={['fitnessLevel', 'fitnessGoals', 'preferredWorkoutType', 'weeklyWorkoutGoal']} />
+        </Card>
+      </div>
+      <div className="sticky-footer narrow-only">
         <Button block loading={update.isPending} onClick={save}>
           Save changes
         </Button>

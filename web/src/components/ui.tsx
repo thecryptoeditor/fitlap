@@ -171,9 +171,9 @@ export function ListRow({
   return <div className="list-row">{inner}</div>;
 }
 
-export function ListGroup({ title, children, footer }: { title?: string; children: ReactNode; footer?: ReactNode }) {
+export function ListGroup({ title, children, footer, className }: { title?: string; children: ReactNode; footer?: ReactNode; className?: string }) {
   return (
-    <section className="list-group">
+    <section className={cx('list-group', className)}>
       {title && <h2 className="t-overline list-group__title">{title}</h2>}
       <div className="list-group__box">{children}</div>
       {footer && <p className="t-caption c3 list-group__foot">{footer}</p>}
